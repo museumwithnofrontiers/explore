@@ -31,7 +31,7 @@
     "eslint-plugin-vue": "^10.12.1",
     "jsdom": "^31.0.1",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "glob": "^14.0.7",
