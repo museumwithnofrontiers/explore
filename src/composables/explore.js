@@ -47,7 +47,9 @@ export function loadTexts(entities, lang) {
 /** One record's own row in `lang`, nothing taken from English: legacy's monument texts. */
 export function ownText(entity, id, lang) {
   loaded.has(`${entity}:${lang}`)
-  return pkg.tr(entity, id, lang)
+  // `pkg.tr` falls back to the whole English row by default: give the
+  // language itself as the fallback, so a missing row stays missing.
+  return pkg.tr(entity, id, lang, lang)
 }
 
 /**
@@ -122,8 +124,7 @@ export function useContentLanguages() {
  */
 export function backgroundSources(location) {
   if (location?.type !== 'location') return []
-  const travels = (location.extra?.historical_background ?? []).map((key) => tree.value.byKey.get(key)?.id)
-  return [location.id, ...travels.filter(Boolean)]
+  return [location.id, ...relatedOf(location, 'historical_background').map((c) => c.id)]
 }
 
 export function excerpt(value, length) {
@@ -221,6 +222,16 @@ export const themes = computed(() =>
 export const countries = computed(() =>
   tree.value.countriesRoot ? childrenOf(tree.value.countriesRoot.id) : [],
 )
+
+/** Explore's country collection for a country, by its ISO-3 id (`aut`). */
+export function countryCollection(countryId) {
+  return countries.value.find((c) => c.country_id === countryId) ?? null
+}
+
+/** The collections a collection links to, of one kind, by the package's `related` ids, in their order. */
+export function relatedOf(collection, kind) {
+  return (collection?.related?.[kind] ?? []).map((id) => collectionById(id)).filter(Boolean)
+}
 
 /**
  * A collection's name. A country is named as legacy named it, from the
@@ -491,8 +502,7 @@ export function shownTerritories(country, context = {}) {
 }
 
 const allTerritories = () => (collections.value ?? []).filter((c) => c.type === 'region')
-const itineraryTerritoryIds = (itinerary) =>
-  (text('collections', itinerary?.id, 'en').extra?.territory_ids ?? []).map(String)
+const itineraryTerritoryIds = (itinerary) => itinerary?.related?.territory ?? []
 
 /**
  * The territories the selection panel lists, as legacy's explore-api answers
@@ -500,20 +510,19 @@ const itineraryTerritoryIds = (itinerary) =>
  * there are some.
  *   theme path      `/territories?t&c`: the country's territories (every one,
  *                   with no country) linked to the theme (`regionsthemes`, the
- *                   territory's `theme_ids`);
+ *                   territory's `related.theme`);
  *   country path    `/territories?c&f`: the country's territories, with a
  *                   filter those holding a location of that kind;
  *   itinerary path  `/itineraries/territories?c&i`: the country's territories
  *                   that have itineraries (`explore_itineraries_rel_territory`,
- *                   the itinerary's `territory_ids`), the itinerary's own when
+ *                   the itinerary's `related.territory`), the itinerary's own when
  *                   one is chosen.
  */
 export function panelTerritories({ mode, theme = null, country = null, filter = null, itinerary = null }) {
   const pool = country ? territoriesOf(country) : allTerritories()
   if (mode === 'theme') {
     if (!theme) return pool
-    const id = legacyId(theme)
-    return pool.filter((t) => (text('collections', t.id, 'en').extra?.theme_ids ?? []).map(String).includes(id))
+    return pool.filter((t) => (t.related?.theme ?? []).includes(theme.id))
   }
   if (mode === 'itinerary') {
     // Legacy's explore_itineraries holds the sub-itineraries too, and they
@@ -521,18 +530,17 @@ export function panelTerritories({ mode, theme = null, country = null, filter = 
     // sub-itineraries' (legacy's fallback, its `regionId` list).
     const records = itinerary
       ? [itinerary, ...childrenOf(itinerary.id)]
-      : (collections.value ?? []).filter((c) => String(c.backward_compatibility).startsWith('mwnf3_explore:itinerary:'))
+      : itinerariesUnder(tree.value.itinerariesRoot)
     const linked = new Set(records.flatMap(itineraryTerritoryIds))
-    return pool.filter((t) => linked.has(legacyId(t)))
+    return pool.filter((t) => linked.has(t.id))
   }
   if (!filter) return pool
   return pool.filter((t) => locationsUnder(t).some((l) => monumentsOf(l).some((m) => filtersOf(m).includes(filter))))
 }
 
-/** The countries a theme covers (`country_ids` on its English translation). */
+/** The countries a theme covers (its `countries`, by ISO-3 id). */
 export function themeCountries(theme) {
-  const codes = text('collections', theme?.id, 'en').extra?.country_ids ?? []
-  return codes.map((code) => exploreCollection('country', code)).filter(Boolean)
+  return (theme?.countries ?? []).map(countryCollection).filter(Boolean)
 }
 
 /** The theme's own text about a country, in `lang`, English where it has none. */
@@ -617,20 +625,28 @@ export function isSubItinerary(collection) {
   return itineraryKind(collection) === '4' && itineraryKind(collectionById(collection.parent_id)) === '4'
 }
 
-/** A sub-itinerary's or a route's locations, in legacy's order. */
+/** A sub-itinerary's or a route's locations, in their order. */
 export function itineraryLocations(itinerary) {
-  const ids = text('collections', itinerary?.id, 'en').extra?.location_ids ?? []
-  return ids.map((id) => exploreCollection('location', id)).filter(Boolean)
+  return relatedOf(itinerary, 'location')
+}
+
+/** Every itinerary, sub-itinerary and route under the itineraries root. */
+function itinerariesUnder(root) {
+  return childrenOf(root?.id).flatMap((child) => [child, ...itinerariesUnder(child)])
 }
 
 /**
  * The countries an itinerary covers, as legacy's API names them: a thematic
- * itinerary's own list, a sub-itinerary's `country_ids`.
+ * itinerary's own list, a sub-itinerary's `countries`.
  */
 export function itineraryCountries(itinerary) {
+  // A thematic itinerary's own list is an instance-file setting still keyed by
+  // legacy code (inventory-app pass 2, G3); a sub-itinerary's are its `countries`.
   const own = itinerary?.extra?.explore_itinerary?.countries ?? []
-  const codes = own.length ? own : (text('collections', itinerary?.id, 'en').extra?.country_ids ?? [])
-  return [...new Set(codes)].map((code) => exploreCollection('country', code)).filter(Boolean)
+  const found = own.length
+    ? own.map((code) => exploreCollection('country', code))
+    : (itinerary?.countries ?? []).map(countryCollection)
+  return [...new Set(found.filter(Boolean))]
 }
 
 /** The countries with thematic itineraries, by name. */
@@ -725,8 +741,7 @@ export function itinerariesLink(country, territory = null) {
 /** The itineraries of a territory (`explore_itineraries_rel_territory`), among `list`. */
 export function itinerariesOfTerritory(list, territory) {
   if (!territory) return list
-  const id = legacyId(territory)
-  return list.filter((i) => [i, ...childrenOf(i.id)].some((r) => itineraryTerritoryIds(r).includes(id)))
+  return list.filter((i) => [i, ...childrenOf(i.id)].some((r) => itineraryTerritoryIds(r).includes(territory.id)))
 }
 
 /**
@@ -735,8 +750,7 @@ export function itinerariesOfTerritory(list, territory) {
  * as legacy's ItineraryCountryItineraryResource placed it.
  */
 export function itineraryListPosition(itinerary, territory = null) {
-  const id = territory ? legacyId(territory) : null
-  const sub = subItinerariesOf(itinerary).find((s) => id == null || itineraryTerritoryIds(s).includes(id))
+  const sub = subItinerariesOf(itinerary).find((s) => !territory || itineraryTerritoryIds(s).includes(territory.id))
   return sub ? placePosition(itineraryLocations(sub)[0]) : null
 }
 
@@ -962,9 +976,9 @@ export function searchRecords(query) {
     const haystack = searchText(texts)
     const count = haystack.split(term).length - 1
     if (count === 0) continue
-    const trail = origin === 'trails' ? manifest.trail_projects?.[String(record.backward_compatibility).split(':')[2]] : null
-    // Legacy named an Explore record's project by the source word itself (SearchPage).
-    const project = origin === 'explore' ? '' : (trail?.name?.en ?? manifest.projects?.[record.project_id]?.name?.en ?? '')
+    // Legacy named an Explore record's project by the source word itself
+    // (SearchPage); a trail record's project is its own, like any record's.
+    const project = origin === 'explore' ? '' : (manifest.projects?.[record.project_id]?.name?.en ?? '')
     hits.push({
       record,
       origin,

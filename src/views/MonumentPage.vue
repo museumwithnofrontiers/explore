@@ -96,10 +96,7 @@ function rowOf({ kind, record }, lang) {
 const nameIn = (names, lang) => names?.[lang] ?? names?.en ?? ''
 function projectOf({ kind, record }, lang) {
   if (kind !== 'record' || sourceOf(record).source === 'explore') return ''
-  if (sourceOf(record).source === 'trails') {
-    const code = String(record.backward_compatibility).split(':')[2]
-    return nameIn(manifest.trail_projects?.[code]?.name, lang)
-  }
+  // A trail record's project is its own (`project_id`), like any record's.
   return nameIn(manifest.projects?.[record.project_id]?.name, lang)
 }
 function fromOf({ kind, record }, leads) {
