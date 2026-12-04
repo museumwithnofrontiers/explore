@@ -24,8 +24,8 @@ const groups = computed(() => {
       toKnowMore: t('explore.route.toKnowMore'),
     }[kind],
     routes: here
+      // The package lists routes in legacy's order (inventory-app pass 1, S6).
       .filter((r) => routeKind(r) === kind)
-      .sort((a, b) => (a.extra.explore_itinerary.order ?? 0) - (b.extra.explore_itinerary.order ?? 0))
       .map((r) => ({ id: r.id, name: title(r, locale.value) })),
   })).filter((group) => group.routes.length > 0)
 })

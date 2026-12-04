@@ -10,7 +10,7 @@ import ReadIn from '../components/ReadIn.vue'
 import SuggestedRoutes from '../components/SuggestedRoutes.vue'
 import TravelRecords from '../components/TravelRecords.vue'
 import {
-  byTitle, collectionById, countryOf, legacyId, levelOf, monumentLink, monumentName, placeLink,
+  byTitle, collectionById, countryOf, levelOf, monumentLink, monumentName, placeLink,
   placePosition, positionOf, shownLocations, shownMonuments, shownTerritories, pathTerritory, text, themeCountries, themeCountryLanguages, themeCountryText,
   themeLink, ownText, title, travelFor, useCollectionLanguages, useTexts,
 } from '../composables/explore.js'
@@ -141,7 +141,7 @@ const pins = computed(() =>
 )
 const mapZoom = computed(() => placePosition(place.value)?.zoom ?? null)
 
-const travel = computed(() => travelFor(level.value, legacyId(place.value), theme.value ? legacyId(theme.value) : null))
+const travel = computed(() => travelFor(level.value, place.value?.id, theme.value?.id ?? null))
 const crumbs = computed(() => {
   const trail = [{ label: t('core.nav.home'), to: { name: 'home' } }]
   if (theme.value) trail.push({ label: title(theme.value, locale.value), to: themeLink(theme.value) })
