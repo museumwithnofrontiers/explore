@@ -9,7 +9,7 @@ import PlaceMenu from '../components/PlaceMenu.vue'
 import ReadIn from '../components/ReadIn.vue'
 import TravelRecords from '../components/TravelRecords.vue'
 import {
-  byTitle, collectionById, countryPicture, legacyId, placeLink, placePosition,
+  byTitle, collectionById, countryPicture, placeLink, placePosition,
   themeCountries, ownText, title, travelFor, useCollectionLanguages, useTexts,
 } from '../composables/explore.js'
 
@@ -50,7 +50,7 @@ const pins = computed(() =>
     return at ? [{ ...at, label: title(country, locale.value), to: placeLink(country, { theme: theme.value }) }] : []
   }),
 )
-const travel = computed(() => travelFor('theme', legacyId(theme.value)))
+const travel = computed(() => travelFor('theme', theme.value?.id))
 const crumbs = computed(() => [{ label: t('core.nav.home'), to: { name: 'home' } }, { label: title(theme.value, locale.value) }])
 
 // Legacy skipped the theme's own page when the theme covers a single
