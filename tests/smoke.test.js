@@ -202,7 +202,7 @@ describe('website smoke test', () => {
     app.unmount()
 
     const [collections] = await loadEntities(['collections'])
-    const withBackground = collections.find((c) => c.extra?.historical_background?.length)
+    const withBackground = collections.find((c) => c.related?.historical_background?.length)
     // Legacy opens a location on its historical background, cut with "Read more.".
     const background = await mountOn(`#/location/${withBackground.id}`, '.explore-background__label')
     expect(background.host.querySelector('.explore-menu__item--selected').textContent.trim()).toBe('HISTORICAL BACKGROUND')

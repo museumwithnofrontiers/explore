@@ -186,7 +186,6 @@ export function legacyId(record) {
 export const tree = computed(() => {
   const list = collections.value ?? []
   const byId = new Map(list.map((c) => [c.id, c]))
-  const byKey = new Map(list.map((c) => [c.backward_compatibility, c]))
   // The package lists siblings in their display order; the children keep it.
   const children = new Map()
   for (const collection of list) {
@@ -197,7 +196,6 @@ export const tree = computed(() => {
   const purpose = (p) => list.find((c) => c.purpose === p) ?? null
   return {
     byId,
-    byKey,
     children,
     root: purpose('explore-root'),
     themesRoot: purpose('explore-themes-root'),
@@ -209,9 +207,14 @@ export const tree = computed(() => {
 export const childrenOf = (id) => tree.value.children.get(id) ?? []
 export const collectionById = (id) => tree.value.byId.get(id) ?? null
 
-/** An Explore collection by its legacy id: `explore('location', 337)`. */
+/**
+ * An Explore collection by its legacy id: `exploreCollection('location', 337)`,
+ * through the package's frozen lookup of legacy's address ids
+ * (`manifest.legacy_paths`), never a legacy key.
+ */
 export function exploreCollection(kind, id) {
-  return tree.value.byKey.get(`mwnf3_explore:${kind}:${id}`) ?? null
+  if (id == null) return null
+  return collectionById(pkg.manifest?.legacy_paths?.[kind]?.[String(id)]) ?? null
 }
 
 /** The six live themes, in legacy's order. */
@@ -594,14 +597,13 @@ export function isNewTheme(theme) {
 // sub-itinerary's members are its monuments' Travels records, each keeping
 // the Explore monument it stands for and the location legacy files it under.
 
+// Siblings come in the package's order, which is legacy's (inventory-app pass 1, S6).
 const itineraryKind = (collection) => collection?.extra?.explore_itinerary?.type ?? null
-const itineraryOrder = (a, b) =>
-  (a.extra?.explore_itinerary?.order ?? 0) - (b.extra?.explore_itinerary?.order ?? 0)
 
 /** The thematic itineraries, in legacy's order. */
 export const itineraries = computed(() =>
   tree.value.itinerariesRoot
-    ? childrenOf(tree.value.itinerariesRoot.id).filter((c) => itineraryKind(c) === '4').sort(itineraryOrder)
+    ? childrenOf(tree.value.itinerariesRoot.id).filter((c) => itineraryKind(c) === '4')
     : [],
 )
 
@@ -618,7 +620,7 @@ export function routeKind(route) {
 }
 
 export function subItinerariesOf(itinerary) {
-  return childrenOf(itinerary?.id).filter((c) => itineraryKind(c) === '4').sort(itineraryOrder)
+  return childrenOf(itinerary?.id).filter((c) => itineraryKind(c) === '4')
 }
 
 export function isSubItinerary(collection) {
@@ -680,11 +682,11 @@ function monumentByExploreId(exploreId, location) {
 export function itineraryMonuments(itinerary, location = null) {
   const members = [...(itinerary?.items ?? [])]
     .filter((m) => m.extra?.explore_monument_id != null)
-    .filter((m) => !location || String(m.extra.location_id) === legacyId(location))
+    .filter((m) => !location || exploreCollection('location', m.extra.location_id)?.id === location.id)
     // Legacy lists two monuments of one rank by their id.
     .sort(
       (a, b) =>
-        (a.extra.mn_order ?? 0) - (b.extra.mn_order ?? 0) ||
+        (a.display_order ?? 0) - (b.display_order ?? 0) ||
         Number(a.extra.explore_monument_id) - Number(b.extra.explore_monument_id),
     )
   const seen = new Set()
@@ -781,15 +783,21 @@ const LEVELS = {
   itinerary: 'itineraries',
 }
 
-/** Whether a site record's scope names this page: its list for the page's level holds the page's legacy id. */
+/**
+ * Whether a site record's scope names this page: its list for the page's
+ * level holds the page's collection id (`scope_ids`). A monument is named by
+ * its Explore monument id, which has no collection of its own yet
+ * (inventory-app pass 2, G2).
+ */
 export function scoped(record, level, id) {
-  return (record?.scope?.[LEVELS[level]] ?? []).map(String).includes(String(id))
+  if (level === 'monument') return (record?.scope?.monuments ?? []).map(String).includes(String(id))
+  return (record?.scope_ids?.[LEVELS[level]] ?? []).includes(id)
 }
 
 /**
  * The travel layer on one page. Monument pages show no Travel Book and no
  * Tour, whatever their scope (the analysis doc's "Site records"). A country
- * reached by a theme (`themeId`, its legacy id) shows only the Travel Books
+ * reached by a theme (`themeId`, its collection id) shows only the Travel Books
  * scoped to that theme too, as legacy's CountryResource asked for them
  * (`getBooksUsingCountryIds($country, $theme)`); its Tours stay the country's.
  */
@@ -866,7 +874,7 @@ export function partnershipsFor({ home = false, theme = null, level = null, id =
   return all.filter(
     (p) =>
       (home && p.home) ||
-      (theme && scoped(p, 'theme', legacyId(theme))) ||
+      (theme && scoped(p, 'theme', theme.id)) ||
       (level && scoped(p, level, id)),
   )
 }
@@ -889,7 +897,7 @@ export function pathPartnerships({ theme = null, country = null, territory = nul
   const seen = new Set()
   const out = []
   for (const [level, record] of steps) {
-    for (const p of all.filter((x) => scoped(x, level, legacyId(record)))) {
+    for (const p of all.filter((x) => scoped(x, level, record.id))) {
       if (!seen.has(p.id)) out.push(p)
       seen.add(p.id)
     }

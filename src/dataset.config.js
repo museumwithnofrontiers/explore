@@ -12,7 +12,7 @@ import SearchPage from './views/SearchPage.vue'
 import SubItineraryPage from './views/SubItineraryPage.vue'
 import ThemePage from './views/ThemePage.vue'
 import { bannerImage, chrome } from './composables/chrome.js'
-import { banner, exploreCollection, resolveLegacyPath, title } from './composables/explore.js'
+import { banner, collectionById, resolveLegacyPath, title } from './composables/explore.js'
 
 // The whole declaration of Explore with MWNF. Before it mounts, the website
 // reads nothing from its package but the manifest: the languages it offers,
@@ -102,8 +102,9 @@ export default {
       if (!shown) return ''
       return {
         name: shown.name ?? '',
-        location: title(exploreCollection('location', shown.location), locale),
-        country: title(exploreCollection('country', shown.country), locale),
+        // The banner's place, by the package's resolved ids (`targets`).
+        location: title(collectionById(shown.targets?.location), locale),
+        country: title(collectionById(shown.targets?.country), locale),
       }
     },
   },
