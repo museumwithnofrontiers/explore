@@ -114,13 +114,6 @@ export default {
   chrome,
   brand: { logo: 'explorelogo_wide.png', alt: 'explore.identity.title' },
 
-  // Where the travel records' pictures live: the legacy media server, which
-  // the package's paths point into. The chrome's pictures are this
-  // repository's own (composables/chrome.js).
-  media: {
-    legacyHost: 'https://images.museumwnf.org',
-  },
-
   links: mwnfLinks,
 
   // The route map. A record is addressed by its package id; the way it is

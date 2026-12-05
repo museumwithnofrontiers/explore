@@ -196,10 +196,8 @@ const contactOf = (record) => {
     note: x.note ?? '',
   }
 }
-const categoryName = (code) => {
-  const category = (travel.value.categories ?? []).find((c) => c.code === code)
-  return category ? (byLanguage(category.names, 'en') ?? code) : ''
-}
+// The package names each accommodation's category on the record itself.
+const categoryName = (record) => byLanguage(record.category_names ?? {}, 'en') ?? ''
 const additional = computed(() => {
   const row = leadRow.value
   return {
@@ -208,7 +206,7 @@ const additional = computed(() => {
       field('note', t('explore.monument.notes'), row.note),
       field('bibliography', t('explore.monument.bibliography'), row.bibliography),
     ].filter(Boolean),
-    accommodations: (travel.value.accommodations ?? []).map((r) => ({ ...contactOf(r), category: categoryName(r.category) })),
+    accommodations: (travel.value.accommodations ?? []).map((r) => ({ ...contactOf(r), category: categoryName(r) })),
     guidedVisits: (travel.value.guidedVisits ?? []).map(contactOf),
     websites: (travel.value.usefulWebsites ?? []).map((site) => {
       const x = recordTexts(site, 'en')

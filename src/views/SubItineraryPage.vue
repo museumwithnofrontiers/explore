@@ -60,7 +60,7 @@ const language = computed(() =>
 const dir = computed(() => (isRtl(language.value) ? 'rtl' : ''))
 const own = computed(() => ownText('collections', itinerary.value?.id, language.value))
 // The glossary terms its text reaches, as legacy marked them.
-const { glossary, active, onClick, close, activeHtml } = useTextGlossary(() => own.value.description, () => language.value)
+const { glossary, active, onClick, close, activeHtml } = useTextGlossary(() => own.value.glossary_ids, () => language.value)
 const english = computed(() => text('collections', itinerary.value?.id, 'en'))
 // Legacy credits a text taken from a Travels itinerary to that itinerary's
 // author (`source_text_author`, empty when it names none), Explore's own to Explore's.

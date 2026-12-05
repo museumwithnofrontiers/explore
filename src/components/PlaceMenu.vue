@@ -42,12 +42,10 @@ const contact = (record) => {
     note: texts.note ?? '',
   }
 }
-const categoryName = (code) => {
-  const category = (props.travel.categories ?? []).find((c) => c.code === code)
-  return category ? (byLanguage(category.names, 'en') ?? code) : ''
-}
+// The package names each accommodation's category on the record itself.
+const categoryName = (record) => byLanguage(record.category_names ?? {}, 'en') ?? ''
 const accommodations = computed(() =>
-  (props.travel.accommodations ?? []).map((record) => ({ ...contact(record), category: categoryName(record.category) })),
+  (props.travel.accommodations ?? []).map((record) => ({ ...contact(record), category: categoryName(record) })),
 )
 const guidedVisits = computed(() => (props.travel.guidedVisits ?? []).map(contact))
 const websites = computed(() =>
