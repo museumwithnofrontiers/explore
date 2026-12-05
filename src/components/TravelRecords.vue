@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { mediaUrl, md, mdInline, useI18n } from '@museumwnf/viewer-core'
+import { md, mdInline, useI18n } from '@museumwnf/viewer-core'
 import { recordTexts } from '../composables/explore.js'
 
 // A page's MWNF Travel Books and MWNF Tours, as legacy's BooksTours.vue drew
@@ -22,7 +22,8 @@ function entry(record, kind) {
     title: mdInline(texts.title ?? ''),
     intro: md(texts.intro ?? ''),
     href: texts.read_more ?? null,
-    image: kind === 'book' ? mediaUrl(texts.cover, 'small') : mediaUrl(record.image),
+    // The package ships each picture's address (a book's cover per language).
+    image: (kind === 'book' ? texts.cover_url : record.image_url) ?? null,
   }
 }
 

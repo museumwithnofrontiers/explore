@@ -42,7 +42,7 @@ const languages = computed(() => describedLanguages(translated.value, itinerary.
 const { language, select, dir } = useRecordLanguage(itinerary, { languages: () => languages.value })
 const own = computed(() => text('collections', itinerary.value?.id, language.value))
 // The glossary terms its introduction reaches, as legacy marked them.
-const { glossary, active, onClick, close, activeHtml } = useTextGlossary(() => own.value.description, () => language.value)
+const { glossary, active, onClick, close, activeHtml } = useTextGlossary(() => own.value.glossary_ids, () => language.value)
 
 const subs = computed(() =>
   subItinerariesOf(itinerary.value).map((sub, index) => {

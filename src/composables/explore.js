@@ -1,6 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import {
-  entityRef, glossaryEntries, glossaryTermsForText, loadEntities, mdInline, mdStrip, renderBlock, siblingSiteUrl,
+  entityRef, glossaryEntries, glossaryTermsFor, loadEntities, mdInline, mdStrip, renderBlock, siblingSiteUrl,
   useDataPackage, useGlossaryPopup, useI18n, useSiteConfig,
 } from '@museumwnf/viewer-core'
 import newThemes from '../config/new-themes.json'
@@ -24,6 +24,7 @@ export const collections = entityRef('collections')
 export const items = entityRef('items')
 export const languageRecords = entityRef('languages')
 export const partners = entityRef('partners')
+const glossaryRecords = entityRef('glossary')
 
 // ── Texts ────────────────────────────────────────────────────────────────
 //
@@ -60,10 +61,7 @@ export function ownText(entity, id, lang) {
 export function text(entity, id, lang) {
   loaded.has(`${entity}:${lang}`)
   loaded.has(`${entity}:en`)
-  const english = pkg.tr(entity, id, 'en')
-  if (lang === 'en') return english
-  const own = Object.entries(pkg.tr(entity, id, lang)).filter(([, value]) => value !== '' && value != null)
-  return { ...english, ...Object.fromEntries(own) }
+  return pkg.trFields(entity, id, lang, 'en')
 }
 
 /** A text's first `length` characters, as plain text: legacy cut its cards' and lists' texts so. */
@@ -149,19 +147,23 @@ export function useCollectionLanguages(getCollection) {
 
 /**
  * The glossary terms a text reaches, as legacy's DescriptionComponent marked
- * them in an itinerary's and a sub-itinerary's text: every spelling of the
- * glossary, in the text's own language, found in it (explore-api
- * ItineraryTreeResource, ItinerarySubItineraryResource). Returns the spelling
- * list the renderers take, and the popup legacy opened on a term. The route
- * loads the glossary's records (`meta.entities`); its texts load here, in the
+ * them in an itinerary's and a sub-itinerary's text: the terms the package
+ * links the text to (its `glossary_ids`, the model's links), each with its
+ * spellings in the language the text is read in. Returns the spelling list
+ * the renderers take, and the popup legacy opened on a term. The route loads
+ * the glossary's records (`meta.entities`); its texts load here, in the
  * language the text is read in.
  */
-export function useTextGlossary(getText, getLanguage) {
+const glossaryById = computed(() => new Map((glossaryRecords.value ?? []).map((term) => [term.id, term])))
+export function useTextGlossary(getGlossaryIds, getLanguage) {
   watch(getLanguage, (lang) => { if (lang) loadTexts(['glossary'], lang) }, { immediate: true })
   const terms = computed(() => {
     const lang = getLanguage()
     loaded.has(`glossary:${lang}`)
-    return glossaryTermsForText(getText() ?? '', lang)
+    return glossaryTermsFor({ glossary_ids: getGlossaryIds() ?? [] }, lang, {
+      translations: pkg.translations,
+      byId: glossaryById.value,
+    })
   })
   const glossary = computed(() => glossaryEntries(terms.value))
   const { active, onClick, close } = useGlossaryPopup(terms)
@@ -178,10 +180,6 @@ export function useTexts(entities) {
 
 // ── The tree ─────────────────────────────────────────────────────────────
 
-/** Legacy's own id of an Explore record: the last part of its key (`mwnf3_explore:location:337` → `337`). */
-export function legacyId(record) {
-  return String(record?.backward_compatibility ?? '').split(':').pop()
-}
 
 export const tree = computed(() => {
   const list = collections.value ?? []
@@ -294,18 +292,16 @@ export function locationsUnder(place) {
 // (Travels) record comes first, then a Virtual Museum one, then Sharing
 // History, then Explore's own.
 
-const SOURCES = [
-  ['mwnf3_travels:', 'trails'],
-  ['mwnf3:', 'virtualMuseum'],
-  ['mwnf3_sharing_history:', 'sharingHistory'],
-  ['mwnf3_explore:', 'explore'],
-]
+const SOURCES = ['trails', 'virtualMuseum', 'sharingHistory', 'explore']
 
-/** Where a record comes from, as legacy names it: `trails`, `virtualMuseum`, `sharingHistory` or `explore`. */
+/**
+ * Where a record comes from, as legacy names it: `trails`, `virtualMuseum`,
+ * `sharingHistory` or `explore`, the package's `source`, with its rank in
+ * that order.
+ */
 export function sourceOf(item) {
-  const key = item?.backward_compatibility ?? ''
-  const rank = SOURCES.findIndex(([prefix]) => key.startsWith(prefix))
-  return rank === -1 ? { rank: SOURCES.length, source: 'explore' } : { rank, source: SOURCES[rank][1] }
+  const source = SOURCES.includes(item?.source) ? item.source : 'explore'
+  return { rank: SOURCES.indexOf(source), source }
 }
 
 export const itemById = computed(() => new Map((items.value ?? []).map((i) => [i.id, i])))
@@ -329,9 +325,9 @@ const monumentCache = new WeakMap()
 
 /**
  * A location's monuments, one per Explore monument id: `{ exploreId,
- * location, main, related, museumKeys }`. `main` is the record the monument
+ * location, main, related, museumIds }`. `main` is the record the monument
  * is addressed by, its first by source, and `related` its other records;
- * `museumKeys` the partner keys of the museums it is, in legacy's order.
+ * `museumIds` the partners the museums it is, in legacy's order.
  */
 export function monumentsOf(location) {
   if (!location) return []
@@ -345,11 +341,11 @@ export function monumentsOf(location) {
       if (!groups.has(exploreId)) groups.set(exploreId, [])
       groups.get(exploreId).push(member.id)
       // A monument with several records names its museums on each membership.
-      const keys = museums.get(exploreId) ?? []
-      for (const key of member.extra?.explore_museums?.[exploreId] ?? []) {
-        if (!keys.includes(key)) keys.push(key)
+      const ids = museums.get(exploreId) ?? []
+      for (const id of member.extra?.explore_museum_ids?.[exploreId] ?? []) {
+        if (!ids.includes(id)) ids.push(id)
       }
-      museums.set(exploreId, keys)
+      museums.set(exploreId, ids)
     }
   }
   const monuments = [...groups]
@@ -357,18 +353,18 @@ export function monumentsOf(location) {
       const records = ids.map((id) => lookup.get(id)).filter(Boolean)
       // A stable sort: records of one source keep the membership's order.
       const [main, ...related] = [...records].sort((a, b) => sourceOf(a).rank - sourceOf(b).rank)
-      return { exploreId: String(exploreId), location, main, related, museumKeys: museums.get(exploreId) ?? [] }
+      return { exploreId: String(exploreId), location, main, related, museumIds: museums.get(exploreId) ?? [] }
     })
     .filter((m) => m.main)
   monumentCache.set(location, { lookup, monuments })
   return monuments
 }
 
-const partnerByKey = computed(() => new Map((partners.value ?? []).map((p) => [p.backward_compatibility, p])))
+const partnerById = computed(() => new Map((partners.value ?? []).map((p) => [p.id, p])))
 
 /** The museums a monument is, as partners, in legacy's order. */
 export function museumsOf(monument) {
-  return (monument?.museumKeys ?? []).map((key) => partnerByKey.value.get(key)).filter(Boolean)
+  return (monument?.museumIds ?? []).map((id) => partnerById.value.get(id)).filter(Boolean)
 }
 
 /**
@@ -389,10 +385,11 @@ export function monumentView(monument) {
   const all = [monument.main, ...monument.related]
   // Within a source, legacy takes Travels and Virtual Museum records by
   // English title, and Sharing History records in their numbers' order (its
-  // title sort reads a field that model doesn't have).
+  // title sort reads a field that model doesn't have): their MWNF reference
+  // (`MO 021`), its digits compared as numbers.
   const order = (record) =>
     sourceOf(record).source === 'sharingHistory'
-      ? Number(legacyId(record))
+      ? String(record.mwnf_reference ?? '').replace(/\d+/g, (digits) => digits.padStart(8, '0'))
       : mdStrip(text('items', record.id, 'en').name ?? '')
   const within = (a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0)
   const records = all
@@ -549,16 +546,14 @@ export function themeCountries(theme) {
 /** The theme's own text about a country, in `lang`, English where it has none. */
 export function themeCountryText(theme, country, lang) {
   const texts = text('collections', theme?.id, 'en').extra?.country_texts ?? []
-  const code = legacyId(country)
-  const ofCountry = texts.filter((t) => t.countryId === code)
+  const ofCountry = texts.filter((t) => t.countryCollectionId === country?.id)
   return (ofCountry.find((t) => t.langId === lang) ?? ofCountry.find((t) => t.langId === 'en'))?.text ?? ''
 }
 
 /** The languages the theme's text about a country is written in: that page's "Read in". */
 export function themeCountryLanguages(theme, country) {
   const texts = text('collections', theme?.id, 'en').extra?.country_texts ?? []
-  const code = legacyId(country)
-  return [...new Set(texts.filter((t) => t.countryId === code).map((t) => t.langId))]
+  return [...new Set(texts.filter((t) => t.countryCollectionId === country?.id).map((t) => t.langId))]
 }
 
 /**
@@ -642,11 +637,12 @@ function itinerariesUnder(root) {
  * itinerary's own list, a sub-itinerary's `countries`.
  */
 export function itineraryCountries(itinerary) {
-  // A thematic itinerary's own list is an instance-file setting still keyed by
-  // legacy code (inventory-app pass 2, G3); a sub-itinerary's are its `countries`.
-  const own = itinerary?.extra?.explore_itinerary?.countries ?? []
+  // A thematic itinerary's own list is an instance-file setting, shipped by
+  // country collection id (inventory-app G3 for its model home); a
+  // sub-itinerary's are its `countries`.
+  const own = itinerary?.extra?.explore_itinerary?.country_ids ?? []
   const found = own.length
-    ? own.map((code) => exploreCollection('country', code))
+    ? own.map(collectionById)
     : (itinerary?.countries ?? []).map(countryCollection)
   return [...new Set(found.filter(Boolean))]
 }
@@ -814,7 +810,6 @@ export function travelFor(level, id, themeId = null) {
     accommodations: pick(travel.accommodations).sort(byOrder),
     guidedVisits: pick(travel.guided_visits).sort(byOrder),
     usefulWebsites: pick(travel.useful_websites).sort(byOrder),
-    categories: [...(travel.accommodation_categories ?? [])].sort((a, b) => a.order - b.order),
   }
 }
 
@@ -916,12 +911,9 @@ export function pathPartnerships({ theme = null, country = null, territory = nul
 // the term appears (compared as text, as legacy's sort did), then by name,
 // twenty-four a page.
 export const SEARCH_PAGE_SIZE = 24
-const SEARCH_ORIGINS = [
-  ['mwnf3_explore:monument:', 'explore'],
-  ['mwnf3:monuments:', 'virtual-museum'],
-  ['mwnf3_sharing_history:sh_monuments:', 'sharing-history'],
-  ['mwnf3_travels:monument:', 'trails'],
-]
+// Legacy searched the four databases' monuments: a record of type monument,
+// labelled by its source.
+const SEARCH_ORIGINS = { explore: 'explore', virtualMuseum: 'virtual-museum', sharingHistory: 'sharing-history', trails: 'trails' }
 
 function searchText(texts) {
   return Object.entries(texts ?? {})
@@ -953,7 +945,7 @@ export function searchRecords(query) {
   const manifest = pkg.manifest ?? {}
   const hits = []
   for (const record of items.value ?? []) {
-    const origin = SEARCH_ORIGINS.find(([prefix]) => String(record.backward_compatibility).startsWith(prefix))?.[1]
+    const origin = record.type === 'monument' ? SEARCH_ORIGINS[sourceOf(record).source] : undefined
     if (!origin || !(record.images?.length > 0)) continue
     const texts = english[record.id]
     const place = () => {
