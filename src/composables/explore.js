@@ -4,6 +4,7 @@ import {
   useDataPackage, useGlossaryPopup, useI18n, useSiteConfig,
 } from '@museumwnf/viewer-core'
 import newThemes from '../config/new-themes.json'
+import legacyPaths from '../config/legacy-paths.json'
 
 // Explore's records, read the one way every website reads them: lazily, each
 // entity a shared ref that stays `null` until a route declaring it in
@@ -54,14 +55,13 @@ export function ownText(entity, id, lang) {
 }
 
 /**
- * One record's texts in `lang`, field by field English where it has none in
- * that language: a theme's Spanish row carries its name and no introduction,
- * and the page still shows one.
+ * One record's texts in `lang`, else its whole English row: the language
+ * fallback is per record, never field by field (inventory principles).
  */
 export function text(entity, id, lang) {
   loaded.has(`${entity}:${lang}`)
   loaded.has(`${entity}:en`)
-  return pkg.trFields(entity, id, lang, 'en')
+  return pkg.tr(entity, id, lang, 'en')
 }
 
 /** A text's first `length` characters, as plain text: legacy cut its cards' and lists' texts so. */
@@ -206,13 +206,14 @@ export const childrenOf = (id) => tree.value.children.get(id) ?? []
 export const collectionById = (id) => tree.value.byId.get(id) ?? null
 
 /**
- * An Explore collection by its legacy id: `exploreCollection('location', 337)`,
- * through the package's frozen lookup of legacy's address ids
- * (`manifest.legacy_paths`), never a legacy key.
+ * An Explore collection by the id legacy's addresses carried:
+ * `exploreCollection('location', 337)`, through the site's fixed list of old
+ * addresses (`config/legacy-paths.json`, frozen from explore-data 1.0.36; collection
+ * ids are deterministic, so they survive re-imports), never a legacy key.
  */
 export function exploreCollection(kind, id) {
   if (id == null) return null
-  return collectionById(pkg.manifest?.legacy_paths?.[kind]?.[String(id)]) ?? null
+  return collectionById(legacyPaths[kind]?.[String(id)]) ?? null
 }
 
 /** The six live themes, in legacy's order. */
