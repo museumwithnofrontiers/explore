@@ -710,6 +710,11 @@ a.explore-travel__title:hover { text-decoration: underline; }
 .explore-entry__label { margin-bottom: 5px; }
 .explore-entry__authors,
 .explore-entry__bibliography { margin-bottom: 20px; }
+/* Legacy's credit lines: a line reads as a link where the text has CVs; the CV shows over the hovered line, 500px wide, centred. */
+.explore-entry__credit { position: relative; }
+.explore-entry__credit-name--cv { color: #0000ff; text-decoration: none; cursor: default; }
+.explore-entry__credit-name--cv:hover { text-decoration: underline; }
+.explore-entry__cv { position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 10; width: 500px; padding: 20px; transform: translateX(-50%); background-color: var(--explore-green); color: #fff; }
 .explore-monument__panel .explore-entry__citation-label { font-weight: bold; }
 @media only screen and (max-width: 849px) {
   .explore-entry__main-photo { height: 475px; }

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { isRtl, mdInline, mediaUrl, useI18n } from '@museumwnf/viewer-core'
+import { isRtl, md, mdInline, mediaUrl, useI18n } from '@museumwnf/viewer-core'
 import ReadIn from './ReadIn.vue'
 import ReadMoreText from './ReadMoreText.vue'
 import { legacyLines } from '../composables/explore.js'
@@ -18,7 +18,8 @@ const props = defineProps({
    * in, its pictures (`url`, `captions`, `photographer`, `copyright`), and
    * its texts in a language as `{ name, alsoKnownAs, date, artist, history,
    * description, authors, preparedBy, copyEditedBy, translationBy,
-   * translationCopyEditedBy, bibliography, citation }`.
+   * translationCopyEditedBy, creditCvs, bibliography, citation }`, where
+   * `creditCvs` is `[{ name, curriculum }]`.
    */
   entry: { type: Object, required: true },
   /** The language the page is read in; the record's own when it has it. */
@@ -50,6 +51,24 @@ const description = computed(() => {
   if (codes.length <= 1) return t('explore.monument.noDescription')
   return language.value === 'en' ? t('explore.monument.noEnglishDescription') : ''
 })
+
+// ── Who wrote it ───────────────────────────────────────────────────────────
+
+// Legacy's credit lines. Where the text has CVs, each line reads as a link,
+// and hovering a line that is one of the authors' names, exactly as legacy
+// compared them, shows that author's CV over it. Legacy showed no CV at 724px
+// wide or less.
+const credits = computed(() => [
+  { key: 'preparedBy', label: t('explore.monument.preparedBy'), value: texts.value.preparedBy },
+  { key: 'copyEditedBy', label: t('explore.monument.copyeditedBy'), value: texts.value.copyEditedBy },
+  { key: 'translationBy', label: t('explore.monument.translationBy'), value: texts.value.translationBy },
+  { key: 'translationCopyEditedBy', label: t('explore.monument.translationCopyeditedBy'), value: texts.value.translationCopyEditedBy },
+].filter((credit) => credit.value))
+const cvs = computed(() => texts.value.creditCvs ?? [])
+const cvOf = (line) => cvs.value.find((cv) => cv.name === line && cv.curriculum)?.curriculum ?? ''
+const hovered = ref(null)
+const wide = () => typeof window === 'undefined' || !window.matchMedia?.('(max-width: 724px)').matches
+const cvShown = (credit) => hovered.value === credit.key && wide() ? cvOf(credit.value) : ''
 
 // ── The pictures ──────────────────────────────────────────────────────────
 
@@ -123,10 +142,13 @@ const step = (by) => {
     <div class="explore-entry__part explore-entry__citation" :dir="dir || undefined">
       <div class="explore-entry__authors">
         <div v-if="texts.authors"><span class="explore-entry__citation-label">{{ t('explore.monument.authors') }}: </span><span v-html="mdInline(texts.authors)"></span></div>
-        <div v-if="texts.preparedBy">{{ t('explore.monument.preparedBy') }}: <span v-html="mdInline(texts.preparedBy)"></span></div>
-        <div v-if="texts.copyEditedBy">{{ t('explore.monument.copyeditedBy') }}: <span v-html="mdInline(texts.copyEditedBy)"></span></div>
-        <div v-if="texts.translationBy">{{ t('explore.monument.translationBy') }}: <span v-html="mdInline(texts.translationBy)"></span></div>
-        <div v-if="texts.translationCopyEditedBy">{{ t('explore.monument.translationCopyeditedBy') }}: <span v-html="mdInline(texts.translationCopyEditedBy)"></span></div>
+        <div v-for="credit in credits" :key="credit.key" class="explore-entry__credit">{{ credit.label }}: <span
+            class="explore-entry__credit-name"
+            :class="{ 'explore-entry__credit-name--cv': cvs.length }"
+            @mouseover="hovered = credit.key"
+            @mouseleave="hovered = null"
+            v-html="mdInline(credit.value)"
+          ></span><div v-if="cvShown(credit)" class="explore-entry__cv" v-html="md(cvShown(credit))"></div></div>
       </div>
       <div v-if="texts.bibliography" class="explore-entry__bibliography"><span class="explore-entry__citation-label">{{ t('explore.monument.bibliography') }}: </span><span v-html="legacyLines(texts.bibliography)"></span></div>
       <div v-if="texts.citation"><span class="explore-entry__citation-label">{{ t('explore.monument.citation') }}: </span><a :href="texts.citation" target="_blank" rel="noopener">{{ texts.citation }}</a></div>
