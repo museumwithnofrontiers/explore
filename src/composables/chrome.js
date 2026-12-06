@@ -18,6 +18,17 @@ export function bannerImage(path) {
   return chromePicture(chrome, path)
 }
 
+/**
+ * A travel record's picture (a tour's, a book's cover), by the size and the
+ * legacy path the package names (`travels/37/120.jpg`, `books/3/en/31/book/2.jpg`):
+ * legacy's files, kept in this repository under theme/assets/chrome/<size>/
+ * (inventory-app pass 8, D4). A path with no file here shows nothing, never
+ * the legacy server's copy.
+ */
+export function travelPicture(path, size) {
+  return typeof path === 'string' && path !== '' ? (chrome[`../../theme/assets/chrome/${size}/${path}`] ?? null) : null
+}
+
 // The featured partnerships' logos are this website's content, not inventory
 // data (Pascal, 2026-10-20): legacy's files, kept in src/assets/partnerships/
 // under the partnership's legacy id.
