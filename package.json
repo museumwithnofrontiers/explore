@@ -15,7 +15,7 @@
     "namespace": "explore"
   },
   "dependencies": {
-    "@museumwnf/explore-data": "^1.0.38",
+    "@museumwnf/explore-data": "^1.0.39",
     "@museumwnf/viewer-core": "^2.33.0",
     "@museumwnf/viewer-i18n": "^7.1.0",
     "@museumwnf/viewer-layout": "^3.95.0",

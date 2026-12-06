@@ -133,7 +133,9 @@ describe('website smoke test', () => {
     // Legacy drew it as the card's background (BooksTours.vue).
     const covers = [...host.querySelectorAll('.explore-travel--books .explore-travel__image')]
     expect(covers).toHaveLength(11)
-    expect(covers[0].style.backgroundImage).toContain('https://images.museumwnf.org/small/books/3/en/31/book/2.jpg')
+    // The site's own copy, never the legacy media server (inventory-app pass 8, D4).
+    expect(covers[0].style.backgroundImage).toContain('/theme/assets/chrome/small/books/3/en/31/book/2.jpg')
+    expect(covers[0].style.backgroundImage).not.toContain('images.museumwnf.org')
     expect(host.querySelectorAll('.explore-travel--tours .explore-travel__record')).toHaveLength(14)
     expect(texts(host, '.explore-partnerships__title')).toEqual(['Barakat', 'European Union'])
     // Legacy's "Read in": the languages the introduction is written in.

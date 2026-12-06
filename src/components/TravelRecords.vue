@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { md, mdInline, useI18n } from '@museumwnf/viewer-core'
 import { recordTexts } from '../composables/explore.js'
+import { travelPicture } from '../composables/chrome.js'
 
 // A page's MWNF Travel Books and MWNF Tours, as legacy's BooksTours.vue drew
 // them under the content (decision D1): "Related Featured Book(s)", then
@@ -21,9 +22,11 @@ function entry(record, kind) {
     id: `${kind}-${record.id}`,
     title: mdInline(texts.title ?? ''),
     intro: md(texts.intro ?? ''),
-    href: texts.read_more ?? null,
-    // The package ships each picture's address (a book's cover per language).
-    image: (kind === 'book' ? texts.cover_url : record.image_url) ?? null,
+    // A book with a page on the Publications site opens there (inventory-app
+    // M14 D5); the others keep the address legacy gave (pass 8, B5).
+    href: (kind === 'book' ? record.publication?.url : null) ?? texts.read_more ?? null,
+    // The site's own copy of each picture (a book's cover per language), by the package's path.
+    image: kind === 'book' ? travelPicture(texts.cover, 'small') : travelPicture(record.image, 'hi_res'),
   }
 }
 

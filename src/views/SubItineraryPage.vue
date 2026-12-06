@@ -77,7 +77,7 @@ const heading = computed(() => {
   if (props.kind === 'route') return `${title(location.value, 'en')} | ${name}`
   const position = subItinerariesOf(parent.value).indexOf(itinerary.value)
   const numbered = position >= 0 ? `${roman(position + 1)}. ${name}` : name
-  const duration = english.value.extra?.duration
+  const duration = english.value.duration
   return duration ? `${numbered} [${duration}]` : numbered
 })
 

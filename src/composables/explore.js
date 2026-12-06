@@ -287,7 +287,7 @@ export function locationsUnder(place) {
 //
 // An Explore monument is an id on a location's memberships
 // (`explore_monument_ids`). Most stand for another database's record, and
-// some for several; some are museums (`explore_museums`, partners). Legacy
+// some for several; some are museums (`explore_museum_ids`, partners). Legacy
 // shows one of them as the monument and the others as its related content,
 // by its API's rule (`monumentView`). Among the records, an Exhibition Trails
 // (Travels) record comes first, then a Virtual Museum one, then Sharing
@@ -679,7 +679,7 @@ function monumentByExploreId(exploreId, location) {
 export function itineraryMonuments(itinerary, location = null) {
   const members = [...(itinerary?.items ?? [])]
     .filter((m) => m.extra?.explore_monument_id != null)
-    .filter((m) => !location || exploreCollection('location', m.extra.location_id)?.id === location.id)
+    .filter((m) => !location || m.extra.location_collection_id === location.id)
     // Legacy lists two monuments of one rank by their id.
     .sort(
       (a, b) =>
@@ -689,7 +689,7 @@ export function itineraryMonuments(itinerary, location = null) {
   const seen = new Set()
   const monuments = []
   for (const member of members) {
-    const place = location ?? exploreCollection('location', member.extra.location_id)
+    const place = location ?? collectionById(member.extra.location_collection_id)
     const monument = monumentByExploreId(member.extra.explore_monument_id, place)
     if (monument && !seen.has(monument.exploreId)) {
       seen.add(monument.exploreId)
@@ -1076,7 +1076,7 @@ export async function resolveLegacyPath(path, section = null) {
   if (parts.m && along) {
     const member = (along.items ?? []).find((m) => String(m.extra?.explore_monument_id) === parts.m)
     const monument = member
-      ? monumentByExploreId(parts.m, exploreCollection('location', member.extra.location_id))
+      ? monumentByExploreId(parts.m, collectionById(member.extra.location_collection_id))
       : null
     if (monument) {
       const context = sub ? { itinerary: sub.id } : { route: route.id }
