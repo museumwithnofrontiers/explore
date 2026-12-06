@@ -680,12 +680,9 @@ export function itineraryMonuments(itinerary, location = null) {
   const members = [...(itinerary?.items ?? [])]
     .filter((m) => m.extra?.explore_monument_id != null)
     .filter((m) => !location || m.extra.location_collection_id === location.id)
-    // Legacy lists two monuments of one rank by their id.
-    .sort(
-      (a, b) =>
-        (a.display_order ?? 0) - (b.display_order ?? 0) ||
-        Number(a.extra.explore_monument_id) - Number(b.extra.explore_monument_id),
-    )
+    // The ranks are distinct within a location (inventory-app pass 8, D8):
+    // the importer settled legacy's one tie, so no tie-break is needed here.
+    .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
   const seen = new Set()
   const monuments = []
   for (const member of members) {
