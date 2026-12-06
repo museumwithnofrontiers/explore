@@ -122,7 +122,7 @@ function textsOf(row, { sharingHistory = false } = {}) {
     artist: row.artist ?? '',
     history: row.history ?? '',
     description: row.description || (sharingHistory ? row.short_description : '') || '',
-    preparedBy: row.prepared_by || row.author || '',
+    preparedBy: row.author || '',
     copyEditedBy: row.copy_editor ?? '',
     translationBy: row.translator ?? '',
     translationCopyEditedBy: row.translation_copy_editor ?? '',
@@ -180,16 +180,16 @@ const field = (key, label, value, block = false) =>
   value ? { key, label: block ? label.toUpperCase() : label, html: md(String(value)), block } : null
 const directions = computed(() => {
   const row = leadRow.value
-  const contact = row.monument_contact ?? {}
+  // The visit information, under the model's names (inventory-app pass 8).
   return [
     field('directions', t('explore.monument.directionsLabel'), row.how_to_reach, true),
-    field('address', t('explore.monument.address'), contact.address ?? row.address),
+    field('address', t('explore.monument.address'), row.address),
     field('contact', t('explore.info.contact'), row.contact, true),
-    field('tel', t('explore.monument.telephone'), contact.phone ?? row.phone),
-    field('fax', t('explore.monument.fax'), contact.fax ?? row.fax),
-    field('email', t('explore.monument.email'), contact.email ?? row.email),
-    field('website', t('explore.monument.website'), contact.website ?? row.website),
-    field('institution', t('explore.monument.responsibleInstitution'), contact.responsible_institution ?? row.responsible_institution_org),
+    field('tel', t('explore.monument.telephone'), row.phone),
+    field('fax', t('explore.monument.fax'), row.fax),
+    field('email', t('explore.monument.email'), row.email),
+    field('website', t('explore.monument.website'), row.website),
+    field('institution', t('explore.monument.responsibleInstitution'), row.responsible_institution_org ?? row.institution),
   ].filter(Boolean)
 })
 const travel = computed(() => (monument.value ? travelFor('monument', monument.value.exploreId) : {}))
@@ -209,7 +209,7 @@ const additional = computed(() => {
   const row = leadRow.value
   return {
     fields: [
-      field('information', t('explore.monument.information'), row.info || row.explore?.info || row.opening_hours),
+      field('information', t('explore.monument.information'), row.practical_information || row.explore?.practical_information || row.opening_hours),
       field('note', t('explore.monument.notes'), row.note),
       field('bibliography', t('explore.monument.bibliography'), row.bibliography),
     ].filter(Boolean),
@@ -247,7 +247,7 @@ const onItineraries = computed(() =>
       parent: parent ? title(parent, 'en') : '',
       count: siblings.length,
       name: `${roman(siblings.indexOf(entry) + 1)}. ${title(entry, 'en')}`,
-      duration: texts.extra?.duration ?? '',
+      duration: texts.duration ?? '',
       description: legacyLines(legacyCut(String(texts.description ?? '').replace(/\s*\n+\s*/g, ' '), SUB_DESCRIPTION_LENGTH).text),
       image: itineraryPicture(entry),
       to: subItineraryLink(entry, location.value),

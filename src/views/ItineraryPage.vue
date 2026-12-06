@@ -51,7 +51,7 @@ const subs = computed(() =>
       id: sub.id,
       sub,
       name: `${roman(index + 1)}. ${title(sub, locale.value)}`,
-      duration: texts.extra?.duration ?? '',
+      duration: texts.duration ?? '',
       // SubItineraryList.vue printed the cut text as it came, its line breaks
       // kept (the live site draws them).
       description: legacyLines(legacyCut(texts.description, SUB_DESCRIPTION_LENGTH).text),

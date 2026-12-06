@@ -98,9 +98,12 @@ const description = computed(() => (level.value === 'location' || byThemeText.va
 
 // The tab menu's texts: legacy read them in English.
 const fields = computed(() => {
-  const extra = text('collections', place.value?.id, 'en').extra ?? {}
+  // The visit information, under the model's names (inventory-app pass 8).
+  const texts = text('collections', place.value?.id, 'en')
   return Object.fromEntries(
-    ['how_to_reach', 'contact', 'info'].filter((key) => extra[key]).map((key) => [key, md(extra[key])]),
+    [['how_to_reach', 'how_to_reach'], ['contact', 'contact'], ['info', 'practical_information']]
+      .filter(([, field]) => texts[field])
+      .map(([key, field]) => [key, md(texts[field])]),
   )
 })
 
