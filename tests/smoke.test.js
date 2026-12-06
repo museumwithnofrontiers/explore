@@ -288,6 +288,22 @@ describe('website smoke test', () => {
     app.unmount()
   }, 60000)
 
+  it('renders a Sharing History record with no description by its short text, as explore-api did', async () => {
+    const [items] = await loadEntities(['items'])
+    const location = await collection('mwnf3_explore:location:645')
+    // Casa del Mar (Tarfaya) has only a short text (legacy description2):
+    // legacy's MonumentSHDetailResource showed it as the description.
+    const record = items.find((i) => i.backward_compatibility === 'mwnf3_sharing_history:sh_monuments:awe:ma:21')
+    const { app, host } = await mountOn(`#/monument/${record.id}?location=${location.id}`, '.explore-entry')
+
+    await vi.waitFor(
+      () => expect(host.querySelector('.explore-entry').textContent).toContain('Scottish entrepreneur Donald Mackenzie'),
+      { timeout: 30000 },
+    )
+
+    app.unmount()
+  }, 60000)
+
   it('renders a monument led by a Sharing History record: named Virtual Museum there, Sharing History below', async () => {
     const [items] = await loadEntities(['items'])
     const location = await collection('mwnf3_explore:location:223')

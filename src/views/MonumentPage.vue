@@ -109,19 +109,26 @@ function fromOf({ kind, record }, leads) {
   return t('explore.source.explore')
 }
 
-function textsOf(row) {
+// Legacy's MonumentSHDetailResource (explore-api), and it alone: a Sharing
+// History record with no description shows its short one (legacy
+// description2), and its texts carry the linked authors' CVs.
+const isSharingHistory = ({ kind, record }) => kind === 'record' && sourceOf(record).source === 'sharingHistory'
+
+function textsOf(row, { sharingHistory = false } = {}) {
   return {
     name: row.name ?? '',
     alsoKnownAs: row.alternate_name || row.also_known_as || '',
     date: row.dates ?? '',
     artist: row.artist ?? '',
     history: row.history ?? '',
-    description: row.description ?? '',
+    description: row.description || (sharingHistory ? row.short_description : '') || '',
     preparedBy: row.prepared_by || row.author || '',
     copyEditedBy: row.copy_editor ?? '',
     translationBy: row.translator ?? '',
     translationCopyEditedBy: row.translation_copy_editor ?? '',
     bibliography: row.bibliography ?? '',
+    // The linked authors' CVs, shown over a credit line that is one of their names.
+    creditCvs: sharingHistory && Array.isArray(row.credit_cvs) ? row.credit_cvs : [],
   }
 }
 
@@ -136,7 +143,7 @@ function entryOf(source, { leads = false } = {}) {
     from: fromOf(source, leads),
     languages,
     images: record.images ?? [],
-    textsIn: (lang) => textsOf(rowOf(source, lang)),
+    textsIn: (lang) => textsOf(rowOf(source, lang), { sharingHistory: isSharingHistory(source) }),
   }
 }
 
