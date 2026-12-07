@@ -427,6 +427,15 @@ export function monumentView(monument) {
   if (records.length > 0) {
     return { lead: { kind: 'record', record: records[0] }, related: [...entries(records.slice(1), 'record'), ...parts] }
   }
+  // A complex whose own record is Explore's, without a description, and whose
+  // records are all its parts (monument 1747): legacy led with the first of
+  // them, by the same rule as records (inventory-app pass 10 M2).
+  const leadable = (monument.parts ?? [])
+    .filter((record) => sourceOf(record).source !== 'explore')
+    .sort((a, b) => sourceOf(a).rank - sourceOf(b).rank || within(a, b))
+  if (leadable.length > 0) {
+    return { lead: { kind: 'record', record: leadable[0] }, related: entries(leadable.slice(1), 'record') }
+  }
   return { lead: native ? { kind: 'record', record: native } : null, related: parts }
 }
 

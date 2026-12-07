@@ -311,8 +311,9 @@ describe('website smoke test', () => {
     const location = await collection('mwnf3_explore:location:223')
     // Monument 1747 stands for seven Sharing History records and nothing
     // else: legacy shows the first by number as "Virtual Museum", and the
-    // others as related content.
-    const record = items.find((i) => i.backward_compatibility === 'mwnf3_sharing_history:sh_monuments:awe:tr:10')
+    // others as related content. Since pass 10 (M2) Explore's own record is
+    // the monument's item, and the seven are its parts.
+    const record = items.find((i) => i.backward_compatibility === 'mwnf3_explore:monument:1747')
     const { app, host } = await mountOn(`#/monument/${record.id}?location=${location.id}`, '.explore-entry')
 
     expect(sources(host)[0]).toMatch(/^In .+ Virtual Museum$/)
