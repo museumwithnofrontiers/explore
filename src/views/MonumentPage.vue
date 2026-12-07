@@ -14,7 +14,7 @@ import ReadIn from '../components/ReadIn.vue'
 import {
   byLanguage, collectionById, countryOf, detailsOf, findMonument, isSubItinerary, itinerariesLink, itinerariesOf,
   itineraryCountries, itineraryLink, itineraryPicture, legacyCut, legacyLines, loadTexts, monumentName, monumentView,
-  ownText, placeLink, placePosition, positionOf, recordTexts, roman, routeKind, routeLink, sourceOf, subItinerariesOf,
+  ownText, placeLink, placePosition, positionOf, recordIds, recordTexts, roman, routeKind, routeLink, sourceOf, subItinerariesOf,
   pathTerritory, subItineraryLink, text, themeLink, title, travelFor, useTexts,
 } from '../composables/explore.js'
 
@@ -192,7 +192,7 @@ const directions = computed(() => {
     field('institution', t('explore.monument.responsibleInstitution'), row.responsible_institution_org ?? row.institution),
   ].filter(Boolean)
 })
-const travel = computed(() => (monument.value ? travelFor('monument', monument.value.exploreId) : {}))
+const travel = computed(() => (monument.value ? travelFor('monument', recordIds(monument.value)) : {}))
 const contactOf = (record) => {
   const x = recordTexts(record, 'en')
   return {

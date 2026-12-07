@@ -285,9 +285,9 @@ export function locationsUnder(place) {
 
 // ── Monuments ────────────────────────────────────────────────────────────
 //
-// An Explore monument is an id on a location's memberships
-// (`explore_monument_ids`). Most stand for another database's record, and
-// some for several; some are museums (`explore_museum_ids`, partners). Legacy
+// A location's monuments come grouped in the package (`monuments`). Most are
+// another database's record, some several records of one monument, some a
+// complex with its parts; some are museums (`museum_ids`, partners). Legacy
 // shows one of them as the monument and the others as its related content,
 // by its API's rule (`monumentView`). Among the records, an Exhibition Trails
 // (Travels) record comes first, then a Virtual Museum one, then Sharing
@@ -325,40 +325,49 @@ export function detailsOf(item) {
 const monumentCache = new WeakMap()
 
 /**
- * A location's monuments, one per Explore monument id: `{ exploreId,
- * location, main, related, museumIds }`. `main` is the record the monument
- * is addressed by, its first by source, and `related` its other records;
- * `museumIds` the partners the museums it is, in legacy's order.
+ * A location's monuments, as the package groups them (`monuments`,
+ * inventory-app pass 10 M2): `{ location, main, related, parts, museumIds,
+ * position }`. `main` is the record the monument is addressed by (a complex's
+ * own record, else its first by source), `related` its other records (the
+ * records of one monument recorded several times), `parts` a complex's parts
+ * (a whole's stops); `museumIds` the partners whose building it is.
  */
 export function monumentsOf(location) {
   if (!location) return []
   const lookup = itemById.value
   const cached = monumentCache.get(location)
   if (cached?.lookup === lookup) return cached.monuments
-  const groups = new Map()
-  const museums = new Map()
-  for (const member of location.items ?? []) {
-    for (const exploreId of member.extra?.explore_monument_ids ?? []) {
-      if (!groups.has(exploreId)) groups.set(exploreId, [])
-      groups.get(exploreId).push(member.id)
-      // A monument with several records names its museums on each membership.
-      const ids = museums.get(exploreId) ?? []
-      for (const id of member.extra?.explore_museum_ids?.[exploreId] ?? []) {
-        if (!ids.includes(id)) ids.push(id)
-      }
-      museums.set(exploreId, ids)
-    }
-  }
-  const monuments = [...groups]
-    .map(([exploreId, ids]) => {
-      const records = ids.map((id) => lookup.get(id)).filter(Boolean)
-      // A stable sort: records of one source keep the membership's order.
-      const [main, ...related] = [...records].sort((a, b) => sourceOf(a).rank - sourceOf(b).rank)
-      return { exploreId: String(exploreId), location, main, related, museumIds: museums.get(exploreId) ?? [] }
-    })
+  const records = (ids) => (ids ?? []).map((id) => lookup.get(id)).filter(Boolean)
+  const monuments = (location.monuments ?? [])
+    .map((entry) => ({
+      location,
+      main: lookup.get(entry.main),
+      related: records(entry.related),
+      parts: records(entry.parts),
+      museumIds: entry.museum_ids ?? [],
+      position: entry.position ?? null,
+    }))
     .filter((m) => m.main)
   monumentCache.set(location, { lookup, monuments })
   return monuments
+}
+
+/** The ids of a monument's records: its main record, then its related ones. */
+export function recordIds(monument) {
+  return monument ? [monument.main.id, ...monument.related.map((r) => r.id)] : []
+}
+
+/**
+ * The monument of a location that holds a record: the one it leads or is
+ * related content of, else the complex it is a part of.
+ */
+export function monumentHolding(itemId, location) {
+  const monuments = monumentsOf(location)
+  return (
+    monuments.find((m) => recordIds(m).includes(itemId)) ??
+    monuments.find((m) => m.parts.some((p) => p.id === itemId)) ??
+    null
+  )
 }
 
 const partnerById = computed(() => new Map((partners.value ?? []).map((p) => [p.id, p])))
@@ -397,6 +406,8 @@ export function monumentView(monument) {
     .filter((record) => sourceOf(record).source !== 'explore')
     .sort((a, b) => sourceOf(a).rank - sourceOf(b).rank || within(a, b))
   const native = all.find((record) => sourceOf(record).source === 'explore') ?? null
+  // A complex's parts, and a whole's stops, follow its records (inventory-app pass 10 M2).
+  const parts = (monument.parts ?? []).map((record) => ({ kind: 'record', record }))
   const museums = museumsOf(monument)
   const exploreDescription = native
     ? text('items', native.id, 'en').description
@@ -405,18 +416,18 @@ export function monumentView(monument) {
   const entries = (list, kind) => list.map((record) => ({ kind, record }))
   if (exploreDescription) {
     const lead = native ? { kind: 'record', record: native } : { kind: 'explore', record: monument.main }
-    return { lead, related: [...entries(museums.slice(0, 1), 'museum'), ...entries(records, 'record')] }
+    return { lead, related: [...entries(museums.slice(0, 1), 'museum'), ...entries(records, 'record'), ...parts] }
   }
   if (museums.length > 0) {
     return {
       lead: { kind: 'museum', record: museums[0] },
-      related: [...entries(museums.slice(1, 2), 'museum'), ...entries(records, 'record')],
+      related: [...entries(museums.slice(1, 2), 'museum'), ...entries(records, 'record'), ...parts],
     }
   }
   if (records.length > 0) {
-    return { lead: { kind: 'record', record: records[0] }, related: entries(records.slice(1), 'record') }
+    return { lead: { kind: 'record', record: records[0] }, related: [...entries(records.slice(1), 'record'), ...parts] }
   }
-  return { lead: native ? { kind: 'record', record: native } : null, related: [] }
+  return { lead: native ? { kind: 'record', record: native } : null, related: parts }
 }
 
 /** Explore's name for a monument, which is how legacy lists it; the record's own name where Explore has none. */
@@ -429,15 +440,14 @@ export function monumentName(monument, lang) {
 }
 
 /**
- * A monument's position, legacy's own: its location membership keeps it per
- * Explore monument id (`explore_geo`), whichever record the monument resolves to.
+ * A monument's position, as the package gives it: its main record's, else
+ * its first related record's with one (legacy's own, the importer wrote it
+ * onto the records).
  */
 export function positionOf(monument) {
-  for (const member of monument?.location?.items ?? []) {
-    const geo = member.extra?.explore_geo?.[monument.exploreId]
-    if (geo) return { lat: Number(geo.latitude), lng: Number(geo.longitude), zoom: zoomOf(geo.map_zoom) }
-  }
-  return null
+  const geo = monument?.position
+  if (!geo) return null
+  return { lat: Number(geo.latitude), lng: Number(geo.longitude), zoom: zoomOf(geo.map_zoom) }
 }
 
 
@@ -661,12 +671,12 @@ export function itinerariesIn(country) {
   return itineraries.value.filter((i) => itineraryCountries(i).some((c) => c.id === country?.id))
 }
 
-function monumentByExploreId(exploreId, location) {
-  const id = String(exploreId)
-  const inLocation = location ? monumentsOf(location).find((m) => m.exploreId === id) : null
+/** The monument holding a record: in this location if it has one, else in the first location that does. */
+function monumentOfRecord(itemId, location) {
+  const inLocation = location ? monumentHolding(itemId, location) : null
   if (inLocation) return inLocation
   for (const candidate of (collections.value ?? []).filter((c) => c.type === 'location')) {
-    const hit = monumentsOf(candidate).find((m) => m.exploreId === id)
+    const hit = monumentHolding(itemId, candidate)
     if (hit) return hit
   }
   return null
@@ -674,22 +684,22 @@ function monumentByExploreId(exploreId, location) {
 
 /**
  * A sub-itinerary's or a route's monuments, in its order: all of them, or
- * those legacy files under one of its locations.
+ * those standing in one of its locations (each stop's `location_collection_id`).
  */
 export function itineraryMonuments(itinerary, location = null) {
   const members = [...(itinerary?.items ?? [])]
-    .filter((m) => m.extra?.explore_monument_id != null)
-    .filter((m) => !location || m.extra.location_collection_id === location.id)
+    .filter((m) => !location || m.location_collection_id === location.id)
     // The ranks are distinct within a location (inventory-app pass 8, D8):
     // the importer settled legacy's one tie, so no tie-break is needed here.
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
   const seen = new Set()
   const monuments = []
   for (const member of members) {
-    const place = location ?? collectionById(member.extra.location_collection_id)
-    const monument = monumentByExploreId(member.extra.explore_monument_id, place)
-    if (monument && !seen.has(monument.exploreId)) {
-      seen.add(monument.exploreId)
+    const place = location ?? collectionById(member.location_collection_id)
+    const monument = monumentOfRecord(member.id, place)
+    const key = monument ? `${monument.location.id}|${monument.main.id}` : null
+    if (monument && !seen.has(key)) {
+      seen.add(key)
       monuments.push(monument)
     }
   }
@@ -713,9 +723,8 @@ export function itineraryPicture(itinerary) {
 export function itinerariesOf(monument) {
   if (!monument) return []
   const parents = itineraries.value.flatMap((itinerary) => subItinerariesOf(itinerary))
-  return parents.filter((sub) =>
-    (sub.items ?? []).some((m) => String(m.extra?.explore_monument_id) === monument.exploreId),
-  )
+  const ids = new Set([...recordIds(monument), ...monument.parts.map((p) => p.id)])
+  return parents.filter((sub) => (sub.items ?? []).some((m) => ids.has(m.id)))
 }
 
 export function itineraryLink(itinerary) {
@@ -780,11 +789,14 @@ const LEVELS = {
 /**
  * Whether a site record's scope names this page: its list for the page's
  * level holds the page's collection id (`scope_ids`). A monument is named by
- * its Explore monument id, which has no collection of its own yet
- * (inventory-app pass 2, G2).
+ * the item that leads it (inventory-app pass 10 M2, G5): `id` is then the
+ * ids of the monument's records, any of which the list may name.
  */
 export function scoped(record, level, id) {
-  if (level === 'monument') return (record?.scope?.monuments ?? []).map(String).includes(String(id))
+  if (level === 'monument') {
+    const own = Array.isArray(id) ? id : [id]
+    return (record?.scope_ids?.monuments ?? []).some((named) => own.includes(named))
+  }
   return (record?.scope_ids?.[LEVELS[level]] ?? []).includes(id)
 }
 
@@ -830,16 +842,18 @@ export function localTeamOf(itinerary, codes = []) {
 }
 
 /**
- * The Explore monuments an itinerary holds: its own and its sub-itineraries'
- * (legacy's `getMonumentsAsString`, explore_itineraries_rel_monuments of the
- * itinerary and of its children).
+ * The records of the monuments an itinerary holds: its own and its
+ * sub-itineraries' (legacy's `getMonumentsAsString`,
+ * explore_itineraries_rel_monuments of the itinerary and of its children),
+ * each stop with its monument's records and parts.
  */
 export function itineraryMonumentIds(itinerary) {
   const ids = new Set()
   for (const record of [itinerary, ...childrenOf(itinerary?.id)]) {
     for (const member of record?.items ?? []) {
-      const id = member.extra?.explore_monument_id
-      if (id != null) ids.add(String(id))
+      ids.add(member.id)
+      const monument = monumentOfRecord(member.id, collectionById(member.location_collection_id))
+      for (const id of monument ? [...recordIds(monument), ...monument.parts.map((p) => p.id)] : []) ids.add(id)
     }
   }
   return ids
@@ -853,7 +867,7 @@ export function itineraryMonumentIds(itinerary) {
 export function travelForItinerary(itinerary) {
   const monuments = itineraryMonumentIds(itinerary)
   const travel = siteRecords.value.explore_travel ?? {}
-  const pick = (list) => (list ?? []).filter((r) => (r.scope?.monuments ?? []).some((id) => monuments.has(String(id))))
+  const pick = (list) => (list ?? []).filter((r) => (r.scope_ids?.monuments ?? []).some((id) => monuments.has(id)))
   return { books: pick(travel.books), tours: pick(travel.tours) }
 }
 
@@ -1070,11 +1084,12 @@ export async function resolveLegacyPath(path, section = null) {
   const sub = parts.si ? exploreCollection('itinerary', parts.si) : null
   const route = parts.r ? exploreCollection('itinerary', parts.r) : null
   const along = sub ?? route
-  if (parts.m && along) {
-    const member = (along.items ?? []).find((m) => String(m.extra?.explore_monument_id) === parts.m)
-    const monument = member
-      ? monumentByExploreId(parts.m, collectionById(member.extra.location_collection_id))
-      : null
+  // An old monument number names the record that leads the monument (the
+  // fixed list's `monument`, inventory-app pass 10 M2).
+  const record = parts.m ? (legacyPaths.monument?.[parts.m] ?? null) : null
+  if (record && along) {
+    const places = [...new Set((along.items ?? []).map((m) => m.location_collection_id).filter(Boolean))]
+    const monument = places.map((id) => monumentHolding(record, collectionById(id))).find(Boolean) ?? null
     if (monument) {
       const context = sub ? { itinerary: sub.id } : { route: route.id }
       return {
@@ -1098,8 +1113,8 @@ export async function resolveLegacyPath(path, section = null) {
   // A location reached through its territory keeps it, in the panel and the trail.
   const throughTerritory = location && parts.tr ? pathTerritory(location, exploreCollection('region', parts.tr)?.id) : null
   if (throughTerritory) query.territory = throughTerritory.id
-  if (parts.m && location) {
-    const monument = monumentsOf(location).find((m) => m.exploreId === parts.m)
+  if (record && location) {
+    const monument = monumentHolding(record, location)
     if (monument) return { name: 'monument', params: { id: monument.main.id }, query: { ...query, location: location.id } }
   }
   const place = location
