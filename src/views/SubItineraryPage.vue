@@ -87,7 +87,7 @@ const context = computed(() =>
 )
 const tiles = computed(() =>
   monuments.value.map((m) => ({
-    id: m.exploreId,
+    id: m.main.id,
     label: legacyCut(monumentName(m, 'en'), TILE_NAME_LENGTH).text,
     image: m.main.images?.[0]?.url ?? null,
     to: monumentLink(m, context.value),

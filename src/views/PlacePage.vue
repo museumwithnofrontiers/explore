@@ -121,7 +121,7 @@ const monumentTiles = computed(() =>
     ? []
     : shownMonuments(place.value, context.value)
         .map((m) => ({
-          id: `${m.exploreId}`,
+          id: `${m.main.id}`,
           label: monumentName(m, locale.value),
           image: m.main.images?.[0]?.url ?? null,
           to: monumentLink(m, context.value),
