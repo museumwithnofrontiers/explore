@@ -372,8 +372,8 @@ describe('website smoke test', () => {
     await vi.waitFor(() => expect(monument.router.currentRoute.value.name).toBe('monument'), { timeout: 30000 })
     // ADR 009: the address names the monument by reference, the query's records by short id.
     expect(routeRecordId(monument.router.currentRoute.value)).toBe(trails.id)
-    expect(monument.router.currentRoute.value.params.id).toMatch(new RegExp(`-${trails.id.slice(0, 8)}$`))
-    expect(monument.router.currentRoute.value.query).toMatchObject({ location: toledo.id.slice(0, 8), theme: theme.id.slice(0, 8) })
+    expect(monument.router.currentRoute.value.params.id).toMatch(new RegExp(`-${trails.id.slice(-8)}$`))
+    expect(monument.router.currentRoute.value.query).toMatchObject({ location: toledo.id.slice(-8), theme: theme.id.slice(-8) })
     monument.app.unmount()
 
     const country = await mountSite(config, messages, '#/countries/c-es')
@@ -490,7 +490,7 @@ describe('website smoke test', () => {
     const theme = await collection('mwnf3_explore:thematiccycle:11')
     const page = await mountOn(`#/theme/${theme.id}`, '.explore-tiles__tile')
     expect(page.router.currentRoute.value.name).toBe('country')
-    expect(page.router.currentRoute.value.query.theme).toBe(theme.id.slice(0, 8))
+    expect(page.router.currentRoute.value.query.theme).toBe(theme.id.slice(-8))
     expect(page.host.querySelector('.explore-page__title').textContent.trim()).toBe('Palestine')
     // Its description is the theme's own (CountryResource, a single-country theme).
     expect(page.host.querySelector('.explore-description .explore-page__text')?.textContent.trim())
