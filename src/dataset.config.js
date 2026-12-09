@@ -13,6 +13,7 @@ import SubItineraryPage from './views/SubItineraryPage.vue'
 import ThemePage from './views/ThemePage.vue'
 import { bannerImage, chrome } from './composables/chrome.js'
 import { banner, collectionById, resolveLegacyPath, title } from './composables/explore.js'
+import { QUERY_COLLECTIONS, queryCollectionId } from './composables/queryRefs.js'
 
 // The whole declaration of Explore with MWNF. Before it mounts, the website
 // reads nothing from its package but the manifest: the languages it offers,
@@ -39,6 +40,12 @@ const contentLanguages = offeredLanguages()
 // reads. Every page shows the banner and the partnerships, which live on the
 // collection tree's root, so every route reads the collections.
 const meta = sectionMeta(['collections', 'languages'])
+
+// ADR 009: a page names its record by reference (`<slug>-<short id>`; the
+// router hands the view the full UUID). A place, a theme, an itinerary and a
+// route are collections, named by their title; a monument is an item.
+const COLLECTION_REF = { id: { entity: 'collections', name: 'title' } }
+const MONUMENT_REF = { id: 'items' }
 
 const back = { label: 'core.action.back', to: { name: 'home' } }
 const textPage = (body) => ({ spec: { body, back } })
@@ -116,9 +123,11 @@ export default {
 
   links: mwnfLinks,
 
-  // The route map. A record is addressed by its package id; the way it is
+  // The route map. A record is addressed by its reference; the way it is
   // explored — the theme, the filter, the location a monument is seen
-  // from — travels in the query.
+  // from — travels in the query, each record there by its short id
+  // (`queryRefs`, read back with `queryCollectionId`).
+  queryRefs: QUERY_COLLECTIONS,
   extraViews: [
     {
       path: '/',
@@ -131,28 +140,28 @@ export default {
       name: 'theme',
       component: ThemePage,
       props: true,
-      meta: meta('themes'),
+      meta: { ...meta('themes'), refs: COLLECTION_REF },
     },
     {
       path: '/country/:id',
       name: 'country',
       component: PlacePage,
       props: true,
-      meta: meta('explore', 'items'),
+      meta: { ...meta('explore', 'items'), refs: COLLECTION_REF },
     },
     {
       path: '/territory/:id',
       name: 'territory',
       component: PlacePage,
       props: true,
-      meta: meta('explore', 'items'),
+      meta: { ...meta('explore', 'items'), refs: COLLECTION_REF },
     },
     {
       path: '/location/:id',
       name: 'location',
       component: PlacePage,
       props: true,
-      meta: meta('explore', 'items'),
+      meta: { ...meta('explore', 'items'), refs: COLLECTION_REF },
     },
     {
       path: '/monument/:id',
@@ -160,7 +169,7 @@ export default {
       component: MonumentPage,
       props: true,
       // The partners: the museums some monuments are, whose texts legacy shows.
-      meta: meta('explore', 'items', 'partners'),
+      meta: { ...meta('explore', 'items', 'partners'), refs: MONUMENT_REF },
     },
     // The itineraries: a country's list, a thematic itinerary, a
     // sub-itinerary; and a location's routes, drawn as sub-itineraries are.
@@ -170,8 +179,8 @@ export default {
       name: 'itineraries',
       component: ItinerariesPage,
       // `?territory=`: legacy's itineraries of one territory (`/itineraries/c-…/tr-…`).
-      props: (route) => ({ id: route.params.id, territory: String(route.query.territory ?? '') }),
-      meta: meta('itineraries'),
+      props: (route) => ({ id: route.params.id, territory: queryCollectionId(route, 'territory') ?? '' }),
+      meta: { ...meta('itineraries'), refs: COLLECTION_REF },
     },
     {
       path: '/itinerary/:id',
@@ -179,21 +188,21 @@ export default {
       component: ItineraryPage,
       props: true,
       // The glossary: the terms legacy marked in an itinerary's text.
-      meta: meta('itineraries', 'items', 'glossary'),
+      meta: { ...meta('itineraries', 'items', 'glossary'), refs: COLLECTION_REF },
     },
     {
       path: '/sub-itinerary/:id',
       name: 'sub-itinerary',
       component: SubItineraryPage,
       props: (route) => ({ id: route.params.id, kind: 'sub-itinerary' }),
-      meta: meta('itineraries', 'items', 'glossary'),
+      meta: { ...meta('itineraries', 'items', 'glossary'), refs: COLLECTION_REF },
     },
     {
       path: '/route/:id',
       name: 'route',
       component: SubItineraryPage,
       props: (route) => ({ id: route.params.id, kind: 'route' }),
-      meta: meta('explore', 'items', 'glossary'),
+      meta: { ...meta('explore', 'items', 'glossary'), refs: COLLECTION_REF },
     },
     { path: '/about', name: 'about', component: TextPageView, props: textPage('explore.about.body'), meta: meta('about') },
     { path: '/credits', name: 'credits', component: TextPageView, props: textPage('explore.credits.body'), meta: meta('credits') },
