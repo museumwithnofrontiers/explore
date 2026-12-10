@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useI18n } from '@museumwnf/viewer-core'
+import { siteLink, useI18n } from '@museumwnf/viewer-core'
 import LocationBackground from './LocationBackground.vue'
 import { backgroundSources, byLanguage, describedLanguages, recordTexts, useContentLanguages } from '../composables/explore.js'
 
@@ -104,7 +104,7 @@ watch(() => props.location?.id, () => { view.value = 'background' })
           <div v-for="(line, index) in entry.lines.slice(0, 1)" :key="`n${index}`">{{ line }}</div>
           <div v-if="entry.category" class="explore-additional__category">{{ entry.category }}</div>
           <div v-for="(line, index) in entry.lines.slice(1)" :key="index">{{ line }}</div>
-          <div v-if="entry.url"><a :href="entry.url" target="_blank" rel="noopener">{{ entry.url }}</a></div>
+          <div v-if="entry.url"><a :href="siteLink(entry.url)" target="_blank" rel="noopener">{{ siteLink(entry.url) }}</a></div>
           <div v-if="entry.note">{{ entry.note }}</div>
         </div>
       </div>
@@ -112,7 +112,7 @@ watch(() => props.location?.id, () => { view.value = 'background' })
         <div class="explore-additional__label">{{ t('explore.info.guidedVisits') }}</div>
         <div v-for="entry in guidedVisits" :key="entry.id" class="explore-additional__entry">
           <div v-for="(line, index) in entry.lines" :key="index">{{ line }}</div>
-          <div v-if="entry.url"><a :href="entry.url" target="_blank" rel="noopener">{{ entry.url }}</a></div>
+          <div v-if="entry.url"><a :href="siteLink(entry.url)" target="_blank" rel="noopener">{{ siteLink(entry.url) }}</a></div>
           <div v-if="entry.person">{{ entry.person }}</div>
           <div v-if="entry.note">{{ entry.note }}</div>
         </div>
@@ -121,7 +121,7 @@ watch(() => props.location?.id, () => { view.value = 'background' })
         <div class="explore-additional__label">{{ t('explore.info.usefulWebsites') }}</div>
         <div v-for="site in websites" :key="site.id" class="explore-additional__entry">
           <div>{{ site.title }}</div>
-          <div v-if="site.url"><a :href="site.url" target="_blank" rel="noopener">{{ site.url }}</a></div>
+          <div v-if="site.url"><a :href="siteLink(site.url)" target="_blank" rel="noopener">{{ siteLink(site.url) }}</a></div>
         </div>
       </div>
     </div>
