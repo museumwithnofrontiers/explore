@@ -6,7 +6,7 @@ import {
 import { catalogues as sharedTexts } from '@museumwnf/viewer-i18n/standalone'
 import ownTexts from '../locales/en.json'
 import config from '../src/dataset.config.js'
-import { searchRecords } from '../src/composables/explore.js'
+import { monumentLink, placeLink, searchRecords, subItineraryLink } from '../src/composables/explore.js'
 import { bannerImage, partnershipLogo } from '../src/composables/chrome.js'
 import newThemes from '../src/config/new-themes.json'
 
@@ -614,4 +614,17 @@ describe('website smoke test', () => {
       app.unmount()
     }
   }, 60000)
+})
+
+// ADR 009, B3: a filter that names a collection carries its short id.
+describe('the filters of a link', () => {
+  const id = (n) => `${n}aaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeee${n}`
+  it('name their collections by short id', () => {
+    const monument = { main: { id: id(1) }, location: { id: id(2) } }
+    expect(monumentLink(monument, { theme: { id: id(3) }, territory: { id: id(4) }, sub: { id: id(5) }, route: { id: id(6) } }).query).toEqual({
+      location: 'eeeeeee2', theme: 'eeeeeee3', territory: 'eeeeeee4', itinerary: 'eeeeeee5', route: 'eeeeeee6',
+    })
+    expect(placeLink({ id: id(7), type: 'location' }, { theme: { id: id(3) }, territory: { id: id(4) } }).query).toEqual({ theme: 'eeeeeee3', territory: 'eeeeeee4' })
+    expect(subItineraryLink({ id: id(8) }, { id: id(2) }).query).toEqual({ location: 'eeeeeee2' })
+  })
 })

@@ -2,7 +2,7 @@
 import { queryCollectionId } from '../composables/queryRefs.js'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NotFoundView, isRtl, useI18n } from '@museumwnf/viewer-core'
+import { NotFoundView, isRtl, queryValue, useI18n } from '@museumwnf/viewer-core'
 import { GlossaryPopover } from '@museumwnf/viewer-layout/content'
 import ExploreFrame from '../components/ExploreFrame.vue'
 import ExploreMap from '../components/ExploreMap.vue'
@@ -116,7 +116,7 @@ function scrollTabs(direction) {
 }
 
 function pick(entry) {
-  router.push({ query: { ...route.query, location: entry.id } })
+  router.push({ query: { ...route.query, location: queryValue(entry.id) } })
 }
 
 // Its Travel Books and Tours: those of the monuments it holds, as legacy's

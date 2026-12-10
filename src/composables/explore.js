@@ -1,6 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import {
-  entityRef, glossaryEntries, glossaryTermsFor, loadEntities, mdInline, mdStrip, renderBlock, siblingSiteUrl,
+  entityRef, glossaryEntries, glossaryTermsFor, loadEntities, mdInline, mdStrip, queryValue, renderBlock, siblingSiteUrl,
   useDataPackage, useGlossaryPopup, useI18n, useSiteConfig,
 } from '@museumwnf/viewer-core'
 import newThemes from '../config/new-themes.json'
@@ -741,7 +741,7 @@ export function itineraryLink(itinerary) {
 }
 
 export function subItineraryLink(sub, location = null) {
-  return { name: 'sub-itinerary', params: { id: sub.id }, query: location ? { location: location.id } : {} }
+  return { name: 'sub-itinerary', params: { id: sub.id }, query: location ? { location: queryValue(location.id) } : {} }
 }
 
 export function routeLink(route) {
@@ -1045,9 +1045,9 @@ const placeRoute = { country: 'country', territory: 'territory', location: 'loca
  */
 export function placeLink(place, { theme = null, filter = null, territory = null } = {}) {
   const query = {}
-  if (theme) query.theme = theme.id
+  if (theme) query.theme = queryValue(theme.id)
   if (filter) query.filter = filter
-  if (territory && levelOf(place) === 'location') query.territory = territory.id
+  if (territory && levelOf(place) === 'location') query.territory = queryValue(territory.id)
   return { name: placeRoute[levelOf(place)], params: { id: place.id }, query }
 }
 
@@ -1057,11 +1057,12 @@ export function themeLink(theme) {
 
 /** A monument's page, keeping the theme, the territory, the sub-itinerary or the route it is explored by. */
 export function monumentLink(monument, { theme = null, territory = null, sub = null, route = null } = {}) {
-  const query = { location: monument.location.id }
-  if (theme) query.theme = theme.id
-  if (territory) query.territory = territory.id
-  if (sub) query.itinerary = sub.id
-  if (route) query.route = route.id
+  // Each filter names its collection by short id (ADR 009, B3).
+  const query = { location: queryValue(monument.location.id) }
+  if (theme) query.theme = queryValue(theme.id)
+  if (territory) query.territory = queryValue(territory.id)
+  if (sub) query.itinerary = queryValue(sub.id)
+  if (route) query.route = queryValue(route.id)
   return { name: 'monument', params: { id: monument.main.id }, query }
 }
 
