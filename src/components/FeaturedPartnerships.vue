@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useI18n } from '@museumwnf/viewer-core'
+import { siteLink, useI18n } from '@museumwnf/viewer-core'
 import { partnershipLogo } from '../composables/chrome.js'
 import { recordTexts } from '../composables/explore.js'
 
@@ -36,7 +36,7 @@ const entries = computed(() =>
       v-for="entry in entries"
       :key="entry.id"
       class="explore-partnerships__entry"
-      :href="entry.url || undefined"
+      :href="siteLink(entry.url) || undefined"
       :target="entry.url ? '_blank' : undefined"
       :rel="entry.url ? 'noopener' : undefined"
     >

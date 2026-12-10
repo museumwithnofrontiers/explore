@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mediaUrl, useI18n } from '@museumwnf/viewer-core'
+import { mediaUrl, siteLink, useI18n } from '@museumwnf/viewer-core'
 import ExplorePages from '../components/ExplorePages.vue'
 import { SEARCH_PAGE_SIZE, searchRecords, searchResultLink, title, useTexts } from '../composables/explore.js'
 
@@ -128,11 +128,11 @@ watch(() => [props.type, query.value], async () => {
           </div>
           <div class="explore-search-results__list">
             <div v-for="hit in shown" :key="`${hit.origin}:${hit.record.id}`" class="explore-search-results__result">
-              <component :is="hit.link?.to ? 'RouterLink' : 'a'" :to="hit.link?.to" :href="hit.link?.href" target="_blank" rel="noopener" class="explore-search-results__image">
+              <component :is="hit.link?.to ? 'RouterLink' : 'a'" :to="hit.link?.to" :href="siteLink(hit.link?.href)" target="_blank" rel="noopener" class="explore-search-results__image">
                 <img :src="hit.image" alt="" @mouseover="focus = hit" />
               </component>
               <div class="explore-search-results__details">
-                <component :is="hit.link?.to ? 'RouterLink' : 'a'" :to="hit.link?.to" :href="hit.link?.href" target="_blank" rel="noopener">
+                <component :is="hit.link?.to ? 'RouterLink' : 'a'" :to="hit.link?.to" :href="siteLink(hit.link?.href)" target="_blank" rel="noopener">
                   <span class="explore-search-results__name" @mouseover="focus = hit">{{ hit.name }}</span><span>, {{ hit.place }}<span v-if="hit.project">, {{ t('explore.search.in') }} <span class="explore-search-results__project">{{ hit.project }}</span> {{ hit.from }}</span></span>
                 </component>
               </div>
