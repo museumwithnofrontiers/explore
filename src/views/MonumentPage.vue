@@ -1,4 +1,5 @@
 <script setup>
+import { queryCollectionId } from '../composables/queryRefs.js'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -39,24 +40,24 @@ const { manifest } = useDataPackage()
 const ready = useTexts(['collections', 'countries', 'items', 'partners'])
 
 const monument = computed(() =>
-  findMonument(props.id, typeof route.query.location === 'string' ? route.query.location : null),
+  findMonument(props.id, queryCollectionId(route, 'location')),
 )
 const main = computed(() => monument.value?.main ?? null)
 const location = computed(() => monument.value?.location ?? null)
 const country = computed(() => countryOf(location.value))
 const theme = computed(() => {
-  const collection = collectionById(route.query.theme)
+  const collection = collectionById(queryCollectionId(route, 'theme'))
   return collection?.type === 'theme' ? collection : null
 })
 // The territory the address names (`?territory=`), as legacy's `tr-` segment.
-const territory = computed(() => pathTerritory(location.value, route.query.territory))
+const territory = computed(() => pathTerritory(location.value, queryCollectionId(route, 'territory')))
 const sub = computed(() => {
-  const collection = collectionById(route.query.itinerary)
+  const collection = collectionById(queryCollectionId(route, 'itinerary'))
   return collection && isSubItinerary(collection) ? collection : null
 })
 // A monument reached from a route links back to it, as legacy's did.
 const fromRoute = computed(() => {
-  const collection = collectionById(route.query.route)
+  const collection = collectionById(queryCollectionId(route, 'route'))
   return collection && routeKind(collection) ? collection : null
 })
 

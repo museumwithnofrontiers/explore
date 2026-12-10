@@ -1,4 +1,5 @@
 <script setup>
+import { queryCollectionId } from '../composables/queryRefs.js'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NotFoundView, isRtl, useI18n } from '@museumwnf/viewer-core'
@@ -68,7 +69,7 @@ const author = computed(() => own.value.extra?.source_text_author ?? own.value.e
 
 const locations = computed(() => itineraryLocations(itinerary.value))
 const location = computed(
-  () => locations.value.find((l) => l.id === route.query.location) ?? locations.value[0] ?? null,
+  () => locations.value.find((l) => l.id === queryCollectionId(route, 'location')) ?? locations.value[0] ?? null,
 )
 const country = computed(() => itineraryCountries(itinerary.value)[0] ?? countryOf(location.value))
 

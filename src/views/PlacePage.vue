@@ -1,4 +1,5 @@
 <script setup>
+import { queryCollectionId } from '../composables/queryRefs.js'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { NotFoundView, md, useI18n, useRecordLanguage } from '@museumwnf/viewer-core'
@@ -35,7 +36,7 @@ const place = computed(() => {
 })
 const level = computed(() => levelOf(place.value))
 const theme = computed(() => {
-  const collection = collectionById(route.query.theme)
+  const collection = collectionById(queryCollectionId(route, 'theme'))
   return collection?.type === 'theme' ? collection : null
 })
 const filter = computed(() => (!theme.value && typeof route.query.filter === 'string' ? route.query.filter : ''))
@@ -46,7 +47,7 @@ const territory = computed(() =>
   level.value === 'territory'
     ? place.value
     : level.value === 'location'
-      ? pathTerritory(place.value, route.query.territory)
+      ? pathTerritory(place.value, queryCollectionId(route, 'territory'))
       : null,
 )
 const context = computed(() => ({ theme: theme.value, filter: filter.value || null, territory: territory.value }))

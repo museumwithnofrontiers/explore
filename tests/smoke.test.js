@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadEntities, mergeMessages } from '@museumwnf/viewer-core'
+import { loadEntities, mergeMessages, routeRecordId } from '@museumwnf/viewer-core'
 import {
   checkOfferedLanguages, checkRoutes, checkSectionMeta, checkTextsRendered, mountSite,
 } from '@museumwnf/viewer-core/testing'
@@ -370,8 +370,10 @@ describe('website smoke test', () => {
 
     const monument = await mountSite(config, messages, '#/themes/t-1/c-es/l-337/m-557/lan-en')
     await vi.waitFor(() => expect(monument.router.currentRoute.value.name).toBe('monument'), { timeout: 30000 })
-    expect(monument.router.currentRoute.value.params.id).toBe(trails.id)
-    expect(monument.router.currentRoute.value.query).toMatchObject({ location: toledo.id, theme: theme.id })
+    // ADR 009: the address names the monument by reference, the query's records by short id.
+    expect(routeRecordId(monument.router.currentRoute.value)).toBe(trails.id)
+    expect(monument.router.currentRoute.value.params.id).toMatch(new RegExp(`-${trails.id.slice(-8)}$`))
+    expect(monument.router.currentRoute.value.query).toMatchObject({ location: toledo.id.slice(-8), theme: theme.id.slice(-8) })
     monument.app.unmount()
 
     const country = await mountSite(config, messages, '#/countries/c-es')
@@ -381,7 +383,7 @@ describe('website smoke test', () => {
     const sub = await collection('mwnf3_explore:itinerary:100')
     const itinerary = await mountSite(config, messages, '#/itineraries/c-pt/i-97/si-100')
     await vi.waitFor(() => expect(itinerary.router.currentRoute.value.name).toBe('sub-itinerary'), { timeout: 30000 })
-    expect(itinerary.router.currentRoute.value.params.id).toBe(sub.id)
+    expect(routeRecordId(itinerary.router.currentRoute.value)).toBe(sub.id)
     itinerary.app.unmount()
   }, 60000)
 
@@ -488,7 +490,7 @@ describe('website smoke test', () => {
     const theme = await collection('mwnf3_explore:thematiccycle:11')
     const page = await mountOn(`#/theme/${theme.id}`, '.explore-tiles__tile')
     expect(page.router.currentRoute.value.name).toBe('country')
-    expect(page.router.currentRoute.value.query.theme).toBe(theme.id)
+    expect(page.router.currentRoute.value.query.theme).toBe(theme.id.slice(-8))
     expect(page.host.querySelector('.explore-page__title').textContent.trim()).toBe('Palestine')
     // Its description is the theme's own (CountryResource, a single-country theme).
     expect(page.host.querySelector('.explore-description .explore-page__text')?.textContent.trim())
