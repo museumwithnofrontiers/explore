@@ -2,9 +2,7 @@
 import { queryCollectionId } from '../composables/queryRefs.js'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  NotFoundView, md, mdInline, renderBlock, useDataPackage, useGlossaryPopup, useI18n, useRecordSheet,
-} from '@museumwnf/viewer-core'
+import { md, mdInline, NotFoundView, renderBlock, siteLink, useDataPackage, useGlossaryPopup, useI18n, useRecordSheet } from '@museumwnf/viewer-core'
 import { GlossaryPopover } from '@museumwnf/viewer-layout/content'
 import ExploreFrame from '../components/ExploreFrame.vue'
 import ExploreMap from '../components/ExploreMap.vue'
@@ -378,7 +376,7 @@ const selection = computed(() =>
             <div v-for="(line, index) in entry.lines.slice(0, 1)" :key="`n${index}`">{{ line }}</div>
             <div v-if="entry.category" class="explore-additional__category">{{ entry.category }}</div>
             <div v-for="(line, index) in entry.lines.slice(1)" :key="index">{{ line }}</div>
-            <div v-if="entry.url"><a :href="entry.url" target="_blank" rel="noopener">{{ entry.url }}</a></div>
+            <div v-if="entry.url"><a :href="siteLink(entry.url)" target="_blank" rel="noopener">{{ siteLink(entry.url) }}</a></div>
             <div v-if="entry.note">{{ entry.note }}</div>
           </div>
         </div>
@@ -386,7 +384,7 @@ const selection = computed(() =>
           <div class="explore-additional__label">{{ t('explore.info.guidedVisits') }}</div>
           <div v-for="entry in additional.guidedVisits" :key="entry.id" class="explore-additional__entry">
             <div v-for="(line, index) in entry.lines" :key="index">{{ line }}</div>
-            <div v-if="entry.url"><a :href="entry.url" target="_blank" rel="noopener">{{ entry.url }}</a></div>
+            <div v-if="entry.url"><a :href="siteLink(entry.url)" target="_blank" rel="noopener">{{ siteLink(entry.url) }}</a></div>
             <div v-if="entry.person">{{ entry.person }}</div>
             <div v-if="entry.note">{{ entry.note }}</div>
           </div>
@@ -395,7 +393,7 @@ const selection = computed(() =>
           <div class="explore-additional__label">{{ t('explore.info.usefulWebsites') }}</div>
           <div v-for="site in additional.websites" :key="site.id" class="explore-additional__entry">
             <div>{{ site.title }}</div>
-            <div v-if="site.url"><a :href="site.url" target="_blank" rel="noopener">{{ site.url }}</a></div>
+            <div v-if="site.url"><a :href="siteLink(site.url)" target="_blank" rel="noopener">{{ siteLink(site.url) }}</a></div>
           </div>
         </div>
       </div>

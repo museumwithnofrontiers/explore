@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { mwnfLinks, useI18n } from '@museumwnf/viewer-core'
+import { mwnfLinks, siteLink, useI18n } from '@museumwnf/viewer-core'
 import { SocialLinks, mwnfSocialLinks } from '@museumwnf/viewer-layout'
 
 // Legacy's footer (explore-client App.vue), and nothing else (Pascal,
@@ -35,7 +35,7 @@ const copyright = computed(() => `© ${t('explore.footer.copyright')}${new Date(
         <li v-for="link in links" :key="link.label">
           <a
             class="explore-footer__link"
-            :href="link.href"
+            :href="siteLink(link.href)"
             :target="link.external ? '_blank' : undefined"
             :rel="link.external ? 'noopener' : undefined"
           >{{ link.label }}</a>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { NotFoundView, mdInline, useI18n } from '@museumwnf/viewer-core'
+import { mdInline, NotFoundView, siteLink, useI18n } from '@museumwnf/viewer-core'
 import ExploreFrame from '../components/ExploreFrame.vue'
 import ExploreMap from '../components/ExploreMap.vue'
 import {
@@ -91,14 +91,14 @@ const crumbs = computed(() => [
           <div v-if="entry.books.length" class="explore-itinerary__travel">
             <div class="explore-itinerary__label">{{ entry.books.length > 1 ? t('explore.travel.books') : t('explore.travel.book') }}</div>
             <div v-for="book in entry.books" :key="book.id" class="explore-itinerary__record">
-              <a v-if="book.href" :href="book.href" target="_blank" rel="noopener" v-html="book.title"></a>
+              <a v-if="book.href" :href="siteLink(book.href)" target="_blank" rel="noopener" v-html="book.title"></a>
               <span v-else v-html="book.title"></span>
             </div>
           </div>
           <div v-if="entry.tours.length" class="explore-itinerary__travel">
             <div class="explore-itinerary__label">{{ entry.tours.length > 1 ? t('explore.travel.tours') : t('explore.travel.tour') }}</div>
             <div v-for="tour in entry.tours" :key="tour.id" class="explore-itinerary__record">
-              <a v-if="tour.href" :href="tour.href" target="_blank" rel="noopener" v-html="tour.title"></a>
+              <a v-if="tour.href" :href="siteLink(tour.href)" target="_blank" rel="noopener" v-html="tour.title"></a>
               <span v-else v-html="tour.title"></span>
             </div>
           </div>

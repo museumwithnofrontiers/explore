@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { isRtl, md, mdInline, mediaUrl, useI18n } from '@museumwnf/viewer-core'
+import { isRtl, md, mdInline, mediaUrl, siteLink, useI18n } from '@museumwnf/viewer-core'
 import ReadIn from './ReadIn.vue'
 import ReadMoreText from './ReadMoreText.vue'
 import { legacyLines } from '../composables/explore.js'
@@ -151,7 +151,7 @@ const step = (by) => {
           ></span><div v-if="cvShown(credit)" class="explore-entry__cv" v-html="md(cvShown(credit))"></div></div>
       </div>
       <div v-if="texts.bibliography" class="explore-entry__bibliography"><span class="explore-entry__citation-label">{{ t('explore.monument.bibliography') }}: </span><span v-html="legacyLines(texts.bibliography)"></span></div>
-      <div v-if="texts.citation"><span class="explore-entry__citation-label">{{ t('explore.monument.citation') }}: </span><a :href="texts.citation" target="_blank" rel="noopener">{{ texts.citation }}</a></div>
+      <div v-if="texts.citation"><span class="explore-entry__citation-label">{{ t('explore.monument.citation') }}: </span><a :href="siteLink(texts.citation)" target="_blank" rel="noopener">{{ siteLink(texts.citation) }}</a></div>
     </div>
   </div>
 </template>

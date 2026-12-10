@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useI18n, useSiteConfig } from '@museumwnf/viewer-core'
+import { siteLink, useI18n, useSiteConfig } from '@museumwnf/viewer-core'
 import { chromeAsset } from '@museumwnf/viewer-layout'
 import { chrome } from '../composables/chrome.js'
 
@@ -57,7 +57,7 @@ const homeSection = (hash) => ({ name: 'home', hash })
 <template>
   <header class="explore-header">
     <div class="explore-header__logos">
-      <a class="explore-header__mwnf" :href="links.portal" target="_blank" rel="noopener">
+      <a class="explore-header__mwnf" :href="siteLink(links.portal)" target="_blank" rel="noopener">
         <img :src="mwnfLogo" :alt="t('explore.identity.organisation')" />
       </a>
       <RouterLink class="explore-header__explore" :to="{ name: 'home' }">

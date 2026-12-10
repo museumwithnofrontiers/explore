@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { md, mdInline, useI18n } from '@museumwnf/viewer-core'
+import { md, mdInline, siteLink, useI18n } from '@museumwnf/viewer-core'
 import { recordTexts } from '../composables/explore.js'
 import { travelPicture } from '../composables/chrome.js'
 
@@ -53,7 +53,7 @@ const groups = computed(() => [
         :style="record.image ? { backgroundImage: `url(${record.image})` } : {}"
       ></div>
       <div class="explore-travel__body">
-        <a v-if="record.href" class="explore-travel__title" :href="record.href" target="_blank" rel="noopener" v-html="record.title"></a>
+        <a v-if="record.href" class="explore-travel__title" :href="siteLink(record.href)" target="_blank" rel="noopener" v-html="record.title"></a>
         <span v-else class="explore-travel__title" v-html="record.title"></span>
         <div class="explore-travel__intro" v-html="record.intro"></div>
       </div>
